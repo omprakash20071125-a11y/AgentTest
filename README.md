@@ -207,7 +207,7 @@ agenttest/
 │       │   ├── trace.py
 │       │   └── collector.py
 │       ├── testing/
-│       └── analysis/
+│       
 ├── tests/
 ├── examples/
 ├── pyproject.toml
