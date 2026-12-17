@@ -102,3 +102,43 @@ async def test_test_runner_handles_async_agent_failure():
     assert result.passed is False
     assert result.execution_error == "Async agent failed"
     assert result.trace_id is not None
+
+from agenttest.testing.assertions import (
+    EqualsAssertion,
+    ContainsAssertion,
+    NotContainsAssertion,
+)
+
+
+
+def test_equals_assertion():
+    assertion = EqualsAssertion("Hello")
+
+    result = assertion.evaluate("Hello")
+
+    assert result.passed is True
+    assert result.expected == "Hello"
+    assert result.actual == "Hello"
+    assert result.message == "Output matches expected value"
+
+
+def test_contains_assertion():
+    assertion = ContainsAssertion("Hello")
+
+    result = assertion.evaluate("Hello there!")
+
+    assert result.passed is True
+    assert result.expected == "Hello"
+    assert result.actual == "Hello there!"
+    assert result.message == "Output contains 'Hello'"
+
+
+def test_not_contains_assertion():
+    assertion = NotContainsAssertion("Goodbye")
+
+    result = assertion.evaluate("Hello there!")
+
+    assert result.passed is True
+    assert result.expected == "Goodbye"
+    assert result.actual == "Hello there!"
+    assert result.message == "Output does not contain 'Goodbye'"

@@ -4,69 +4,112 @@
 
 ### A Python framework for testing, tracing, and analyzing AI agents.
 
-Register any Python callable as an agent, execute it through a common interface, capture observable execution traces, and test its behavior.
+Evaluate the reliability and behavior of AI agents through structured test cases, reusable assertions, execution tracing, and performance statistics.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](#license)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](#tech-stack)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](#license)
+[![Tests: 39 passing](https://img.shields.io/badge/tests-39%20passing-brightgreen.svg)](#running-tests)
 [![Status: Early Development](https://img.shields.io/badge/status-early%20development-orange.svg)](#roadmap)
-[![Tests: pytest](https://img.shields.io/badge/tests-pytest-0A9EDC.svg)](#running-tests)
-[![Linting: Ruff](https://img.shields.io/badge/linting-ruff-D7FF64.svg)](https://github.com/astral-sh/ruff)
-[![Types: mypy](https://img.shields.io/badge/types-mypy-2A6DB2.svg)](https://mypy-lang.org/)
 
-[Overview](#overview) · [Installation](#installation) · [Quick Start](#quick-start) · [Features](#features) · [Project Structure](#project-structure) · [Roadmap](#roadmap)
+[Features](#features) · [Installation](#installation) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Project Structure](#project-structure) · [Roadmap](#roadmap)
 
 </div>
 
 ---
 
-> [!NOTE]
-> **Early development.** Core agent registration, execution, tracing, configuration, and basic testing functionality are implemented. APIs may change as the project evolves.
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Installation](#installation)
-- [Quick Start](#quick-start)
-- [Features](#features)
-  - [1. Agent Registration](#1-agent-registration)
-  - [2. Agent Execution](#2-agent-execution)
-  - [3. Execution Tracing](#3-execution-tracing)
-  - [4. Trace Collection and Statistics](#4-trace-collection-and-statistics)
-  - [5. Configurable Input and Output Capture](#5-configurable-input-and-output-capture)
-  - [6. Basic Agent Testing](#6-basic-agent-testing)
-- [Running Tests](#running-tests)
-- [Project Structure](#project-structure)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-- [License](#license)
-
----
-
 ## Overview
 
-AgentTest makes it easier to **test AI agents, inspect their execution, identify failures, and evaluate their behavior**.
+The goal of AgentTest is to make testing AI agents **as straightforward as testing regular Python applications**.
 
-It provides a common execution and tracing layer that works with regular Python functions, including synchronous and asynchronous agents, so you can test your existing agents **without rewriting them**.
+Register your existing agent, run it through a unified executor, record a trace of what happened, and verify the result with reusable assertions, with no need to rewrite your agent.
 
 ```mermaid
 flowchart LR
     A[Python Agent] --> B[Executor]
-    B --> C[Trace Events]
+    B --> C[Execution Trace]
     C --> D[Trace Collector]
-    D --> E[Traces & Statistics]
+    D --> E[Statistics]
     B --> F[Test Runner]
-    F --> G[Test Results]
+    G[Assertions] --> F
+    F --> H[Structured Test Results]
 ```
 
-## Installation
+## Table of Contents
 
-> [!IMPORTANT]
-> AgentTest is under active development and is **not yet published on PyPI**. For now, install it from source.
+- [Features](#features)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Configuration](#configuration)
+- [Project Structure](#project-structure)
+- [Running Tests](#running-tests)
+- [Tech Stack](#tech-stack)
+- [Roadmap](#roadmap)
+- [Vision](#vision)
+- [License](#license)
+
+## Features
+
+### 1. Agent Registration
+
+- Register existing Python agent functions
+- Support synchronous and asynchronous agents
+- Give agents custom names
+- No need to rewrite your existing agent implementation
+
+### 2. Agent Execution
+
+- Execute registered agents through a unified executor
+- Support synchronous and asynchronous execution
+- Capture execution duration
+- Handle execution failures
+- Return structured execution results
+
+### 3. Execution Tracing
+
+- Generate a unique trace for every execution
+- Record agent start, completion, and failure events
+- Capture timestamps and execution metadata
+- Optionally capture agent inputs and outputs
+- Track error messages and exception types
+
+### 4. Trace Collection and Statistics
+
+- Store multiple execution traces
+- Retrieve traces by ID or agent name
+- Filter successful and failed executions
+- Calculate success rate and average execution duration
+- Generate aggregated trace statistics
+
+### 5. Agent Testing
+
+- Create reusable test cases
+- Define expected outputs
+- Support custom assertions
+- Run tests against synchronous and asynchronous agents
+- Receive structured test results
+
+### 6. Built-in Assertions
+
+| Assertion | Description |
+|---|---|
+| `EqualsAssertion` | Checks whether the actual output equals the expected output. |
+| `ContainsAssertion` | Checks whether the output contains a specified string. |
+| `NotContainsAssertion` | Checks whether the output excludes a specified string. |
+
+Each assertion returns an `AssertionResult` containing:
+
+- Pass/fail status
+- Expected value
+- Actual value
+- Human-readable explanation
+
+## Installation
 
 **1. Clone the repository**
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/agenttest.git
-cd agenttest
+git clone https://github.com/omprakash20071125-a11y/AgentTest.git
+cd AgentTest
 ```
 
 **2. Create and activate a virtual environment**
@@ -89,234 +132,113 @@ pip install -e ".[dev]"
 
 ## Quick Start
 
-Register an agent, execute it, and inspect its trace in a few lines:
-
-```python
-from agenttest import Agent, Executor
-
-def support_agent(prompt: str):
-    return "Hello! How can I help you?"
-
-agent = Agent.from_callable(runner=support_agent, name="support_agent")
-
-executor = Executor()
-result = executor.execute(agent, "Hello")
-
-print(result.output)    # Hello! How can I help you?
-print(result.success)   # True
-print(result.duration)  # execution time
-
-trace = executor.collector.get_trace(result.trace_id)
-print(trace.status)     # completed
-```
-
-## Features
-
-**Legend:** ✅ Implemented · 📋 Planned
-
-| Feature | Status |
-|---|:---:|
-| Agent registration from any Python callable | ✅ |
-| Synchronous and asynchronous execution | ✅ |
-| Execution results (output, duration, success, errors, trace ID) | ✅ |
-| Execution tracing with event recording | ✅ |
-| Trace collection, filtering, and statistics | ✅ |
-| Configurable input/output capture | ✅ |
-| Basic agent testing (exact-match) | ✅ |
-| Expressive assertions and evaluations | 📋 |
-| Test suites and scenario-based testing | 📋 |
-| Trajectory, performance, and reliability analysis | 📋 |
-
-### 1. Agent Registration
-
-Register an existing Python callable as an agent without changing its implementation.
+### 1. Register an agent
 
 ```python
 from agenttest import Agent
 
-def support_agent(prompt: str):
-    return "Hello! How can I help you?"
+def my_agent(prompt: str) -> str:
+    return f"Hello! You asked: {prompt}"
 
 agent = Agent.from_callable(
-    runner=support_agent,
-    name="support_agent",
+    runner=my_agent,
+    name="my_agent",
 )
 ```
 
-### 2. Agent Execution
-
-Execute registered agents through a common interface.
-
-**Synchronous execution**
+### 2. Execute the agent
 
 ```python
 from agenttest import Executor
 
 executor = Executor()
 
-result = executor.execute(agent, "Hello")
+result = executor.execute(
+    agent,
+    "What is artificial intelligence?",
+)
 
 print(result.output)
 print(result.success)
 print(result.duration)
+print(result.trace_id)
 ```
 
-**Asynchronous execution**
+### 3. Create a test case
 
 ```python
-import asyncio
-
-async def main():
-    result = await executor.execute_async(agent, "Hello")
-
-    print(result.output)
-    print(result.success)
-
-asyncio.run(main())
-```
-
-Every execution result includes:
-
-| Field | Description |
-|---|---|
-| `output` | The agent's output |
-| `duration` | Execution duration |
-| `success` | Whether execution succeeded or failed |
-| `error` / error type | Error message and type, when applicable |
-| `trace_id` | ID of the trace recorded for this execution |
-
-### 3. Execution Tracing
-
-AgentTest automatically records observable events during agent execution.
-
-**Recorded event types**
-
-| Event | Meaning |
-|---|---|
-| `agent.started` | The agent began executing |
-| `agent.completed` | The agent finished successfully |
-| `agent.failed` | The agent raised an error |
-
-**Each trace contains**
-
-- Unique trace ID
-- Agent name
-- Start timestamp
-- Execution events
-- Execution status (`completed`, `failed`, or `running`)
-- Duration
-- Error information, when applicable
-
-```python
-trace_id = result.trace_id
-
-trace = executor.collector.get_trace(trace_id)
-
-print(trace.trace_id)
-print(trace.agent_name)
-print(trace.status)
-print(trace.duration)
-print(trace.events)
-```
-
-### 4. Trace Collection and Statistics
-
-The `TraceCollector` stores traces and provides methods to inspect execution history.
-
-```python
-from agenttest import Executor, TraceCollector
-
-collector = TraceCollector()
-executor = Executor(collector=collector)
-
-# After executing agents...
-
-print(collector.total_traces)
-print(collector.success_count)
-print(collector.failure_count)
-print(collector.success_rate)
-print(collector.average_duration)
-
-print(collector.stats)
-```
-
-Retrieve traces by status or agent name:
-
-```python
-collector.get_all_traces()
-collector.get_failed_traces()
-collector.get_completed_traces()
-collector.get_traces_by_agent("support_agent")
-```
-
-### 5. Configurable Input and Output Capture
-
-Control whether input and output content is stored in execution traces.
-
-```python
-from agenttest import AgentTestConfig, Executor
-
-config = AgentTestConfig(
-    capture_input=False,
-    capture_output=True,
-)
-
-executor = Executor(config=config)
-```
-
-- Both settings default to `True`.
-- Execution metadata, such as timestamps, event types, and execution status, is retained independently of these settings.
-- Configuration objects are **immutable** after creation.
-
-### 6. Basic Agent Testing
-
-AgentTest provides a basic testing interface for defining and executing test cases.
-
-**Define a test case**
-
-```python
-from agenttest import TestCase
+from agenttest.testing.case import TestCase
 
 test_case = TestCase(
     name="greeting_test",
-    input="Hello",
-    expected_output="Hello! How can I help you?",
+    input="Say hello",
+    expected_output="Hello! You asked: Say hello",
 )
 ```
 
-**Run a test**
+### 4. Run the test
 
 ```python
-from agenttest import TestRunner
+from agenttest.testing.runner import TestRunner
 
 runner = TestRunner()
 
 result = runner.run(agent, test_case)
 
-print(result.passed)
-print(result.actual_output)
-print(result.expected_output)
-print(result.trace_id)
+print("Test passed:", result.passed)
+print("Actual output:", result.actual_output)
+
+for assertion in result.assertion_results:
+    print(assertion.message)
 ```
 
-**Run a test against an asynchronous agent**
+### 5. Use custom assertions
 
 ```python
-result = await runner.run_async(agent, test_case)
+from agenttest.testing.assertions import (
+    ContainsAssertion,
+    NotContainsAssertion,
+)
 
-print(result.passed)
+test_case = TestCase(
+    name="response_quality_test",
+    input="Explain AI",
+    assertions=[
+        ContainsAssertion("artificial intelligence"),
+        NotContainsAssertion("I don't know"),
+    ],
+)
+
+result = runner.run(agent, test_case)
+
+print("Test passed:", result.passed)
+
+for assertion in result.assertion_results:
+    print(assertion.passed, assertion.message)
 ```
+
+## Configuration
+
+Control whether agent inputs and outputs are captured in execution traces.
+
+```python
+from agenttest import AgentTestConfig, Executor
+
+config = AgentTestConfig(
+    capture_input=True,
+    capture_output=False,
+)
+
+executor = Executor(config=config)
+```
+
+| Option | Default | Description |
+|---|:---:|---|
+| `capture_input` | `True` | Store agent inputs in execution traces |
+| `capture_output` | `True` | Store agent outputs in execution traces |
 
 > [!NOTE]
-> The current implementation checks that the actual output **exactly matches** the expected output and that execution succeeded. More expressive assertions are planned.
-
-## Running Tests
-
-Run the project's test suite with pytest:
-
-```bash
-pytest -v
-```
+> Essential execution metadata, such as timestamps, event types, and execution status, is captured independently of these settings.
 
 ## Project Structure
 
@@ -326,49 +248,84 @@ agenttest/
 │   └── agenttest/
 │       ├── __init__.py
 │       ├── core/
+│       │   ├── __init__.py
 │       │   ├── agent.py
-│       │   ├── config.py
-│       │   └── executor.py
+│       │   ├── executor.py
+│       │   └── config.py
 │       ├── tracing/
+│       │   ├── __init__.py
 │       │   ├── events.py
 │       │   ├── trace.py
 │       │   ├── collector.py
 │       │   └── stats.py
 │       ├── testing/
+│       │   ├── __init__.py
 │       │   ├── case.py
-│       │   └── runner.py
+│       │   ├── runner.py
+│       │   └── assertions.py
 │       └── analysis/
+│           └── __init__.py
 ├── tests/
+│   ├── test_agent.py
+│   ├── test_executor.py
+│   ├── test_tracing.py
+│   ├── test_public_api.py
+│   └── test_testing.py
 ├── examples/
+│   └── simple_agent.py
 ├── pyproject.toml
 ├── README.md
 └── .gitignore
 ```
 
-| Package | Responsibility |
+## Running Tests
+
+Run the complete test suite:
+
+```bash
+pytest -v
+```
+
+**Current status:** ✅ 39 tests passing.
+
+## Tech Stack
+
+| Technology | Purpose |
 |---|---|
-| `core` | Agent registration, execution, and configuration |
-| `tracing` | Events, traces, collection, and statistics |
-| `testing` | Test cases and the test runner |
-| `analysis` | Reserved for future analysis capabilities |
+| Python 3.10+ | Core language |
+| Pydantic | Data models and configuration |
+| pytest | Testing |
+| pytest-asyncio | Asynchronous testing |
 
 ## Roadmap
 
-AgentTest is being developed incrementally. Planned areas include:
+**Completed**
 
-- [ ] More expressive assertions and test evaluations
-- [ ] Test suites and scenario-based testing
-- [ ] Agent execution and trajectory analysis
-- [ ] Performance and reliability analysis
-- [ ] Tool usage and failure analysis
+- [x] Agent registration
+- [x] Synchronous and asynchronous execution
+- [x] Execution tracing
+- [x] Trace collection and statistics
+- [x] Configurable input/output capture
+- [x] Test case abstraction
+- [x] Built-in assertions
+- [x] Structured assertion results
+
+**Planned**
+
+- [ ] Test suite abstraction
+- [ ] Advanced assertion system
+- [ ] Agent performance analysis
+- [ ] Agent behavior analysis
+- [ ] Regression testing
+- [ ] Agent reliability evaluation
 - [ ] Framework integrations
-- [ ] Advanced agent evaluation capabilities
+- [ ] Advanced analysis engine
 
-> These are planned capabilities, not features currently available.
+## Vision
 
-## Contributing
+AgentTest aims to become a comprehensive testing and analysis framework for AI agents.
 
-Contributions, ideas, and feedback are welcome as the project develops. Feel free to open an issue to start a discussion.
+Instead of manually checking agent responses, developers should be able to systematically test agent behavior, identify failures, inspect execution traces, measure performance, and understand where their agents need improvement.
 
 ## License
 
