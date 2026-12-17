@@ -6,7 +6,7 @@ import pytest
 from agenttest.core.agent import Agent
 from agenttest.core.executor import Executor
 from agenttest.tracing.collector import TraceCollector
-
+from agenttest.core.config import AgentTestConfig
 
 # -------------------------
 # Sample Agents
@@ -174,3 +174,93 @@ def test_executor_records_output_in_trace():
 
     assert trace is not None
     assert trace.events[1].data["output"] == "Processed: Explain RAG"
+
+
+def test_executor_can_disable_input_capture():
+    collector = TraceCollector()
+    config = AgentTestConfig(capture_input=False)
+    executor = Executor(collector=collector, config=config)
+    agent = Agent.from_callable(sample_agent)
+
+    result = executor.execute(agent, "Secret prompt")
+
+    trace = collector.get_trace(result.trace_id)
+
+    assert trace is not None
+    assert trace.events[0].data["input"] is None
+
+
+def test_executor_can_disable_output_capture():
+    collector = TraceCollector()
+    config = AgentTestConfig(capture_output=False)
+    executor = Executor(collector=collector, config=config)
+    agent = Agent.from_callable(sample_agent)
+
+    result = executor.execute(agent, "Hello")
+
+    trace = collector.get_trace(result.trace_id)
+
+    assert trace is not None
+    assert trace.events[1].data["output"] is None
+    assert result.output == "Processed: Hello"
+
+
+def test_executor_can_capture_neither_input_nor_output():
+    collector = TraceCollector()
+    config = AgentTestConfig(
+        capture_input=False,
+        capture_output=False
+    )
+    executor = Executor(collector=collector, config=config)
+    agent = Agent.from_callable(sample_agent)
+
+    result = executor.execute(agent, "Secret prompt")
+
+    trace = collector.get_trace(result.trace_id)
+
+    assert trace is not None
+    assert trace.events[0].data["input"] is None
+    assert trace.events[1].data["output"] is None
+    assert result.success is True
+
+
+def test_executor_captures_input_and_output_by_default():
+    collector = TraceCollector()
+    executor = Executor(collector=collector)
+    agent = Agent.from_callable(sample_agent)
+
+    result = executor.execute(agent, "Hello")
+
+    trace = collector.get_trace(result.trace_id)
+
+    assert trace is not None
+    assert trace.events[0].data["input"] == "Hello"
+    assert trace.events[1].data["output"] == "Processed: Hello"
+
+
+def test_executor_records_error_type():
+    def failing_agent(prompt: str):
+        raise ValueError("Invalid input")
+
+    agent = Agent.from_callable(failing_agent)
+    executor = Executor()
+
+    result = executor.execute(agent, "test")
+
+    assert result.success is False
+    assert result.error == "Invalid input"
+    assert result.error_type == "ValueError"
+
+
+async def test_executor_records_async_error_type():
+    async def failing_agent(prompt: str):
+        raise ConnectionError("Connection lost")
+
+    agent = Agent.from_callable(failing_agent)
+    executor = Executor()
+
+    result = await executor.execute_async(agent, "test")
+
+    assert result.success is False
+    assert result.error == "Connection lost"
+    assert result.error_type == "ConnectionError"

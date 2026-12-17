@@ -48,3 +48,22 @@ class Trace(BaseModel):
                 return event.data.get("duration")
 
         return None
+    @property
+    def error_type(self) -> str | None:
+        """Return the exception type if the execution failed."""
+
+        for event in reversed(self.events):
+            if event.event_type == "agent.failed":
+                return event.data.get("error_type")
+
+        return None
+    
+    @property
+    def error(self) -> str | None:
+        """Return the error message if the execution failed."""
+
+        for event in reversed(self.events):
+            if event.event_type == "agent.failed":
+                return event.data.get("error")
+
+        return None

@@ -18,6 +18,7 @@ class ExecutionResult:
     duration: float
     success: bool
     error: str | None = None
+    error_type: str | None = None
     trace_id: str | None = None
 
 
@@ -87,6 +88,7 @@ class Executor:
                 duration=duration,
                 success=False,
                 error=str(exc),
+                error_type=type(exc).__name__,
                 trace_id=trace.trace_id
             )
 
@@ -154,5 +156,6 @@ class Executor:
                 duration=duration,
                 success=False,
                 error=str(exc),
+                error_type=type(exc).__name__,
                 trace_id=trace.trace_id
             )
