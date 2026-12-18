@@ -19,3 +19,20 @@ def test_public_api_imports():
     assert TraceCollector is not None
     assert TraceEvent is not None
     assert TraceStats is not None
+
+def test_testing_components_import_from_public_api():
+    from agenttest import (
+        AssertionResult,
+        TestCase,
+        TestResult,
+        TestRunner,
+        TestSuite,
+        SuiteResult,
+    )
+
+    assert TestCase is not None
+    assert TestResult is not None
+    assert TestRunner is not None
+    assert TestSuite is not None
+    assert SuiteResult is not None
+    assert AssertionResult is not None
