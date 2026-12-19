@@ -4,7 +4,14 @@ import pytest
 from agenttest import Agent
 from agenttest.testing.case import TestCase
 from agenttest.testing.suite import TestSuite
-
+from agenttest import (
+    Agent,
+    TestCase,
+    TestSuite,
+    TypeAssertion,
+    LengthAssertion,
+    CustomAssertion,
+)
 
 def test_suite_runs_multiple_test_cases():
     def agent_function(prompt: str) -> str:
@@ -253,3 +260,89 @@ def test_suite_rejects_duplicate_test_names():
             agent=agent,
             cases=cases,
         )
+
+def test_suite_runs_multiple_assertions_for_one_agent_output():
+    def my_agent(prompt: str):
+        return {
+            "answer": "Python is a programming language",
+            "confidence": 0.95,
+        }
+
+    agent = Agent.from_callable(my_agent)
+
+    test_case = TestCase(
+        name="multiple_assertions_test",
+        input="What is Python?",
+        assertions=[
+            TypeAssertion(expected_type=dict),
+            LengthAssertion(expected_length=2),
+            CustomAssertion(
+                check=lambda output: bool(output["answer"]),
+                description="Answer must not be empty",
+            ),
+        ],
+    )
+
+    suite = TestSuite(
+        name="assertion_integration_suite",
+        agent=agent,
+        cases=[test_case],
+    )
+
+    result = suite.run()
+
+    assert result.total == 1
+    assert result.passed == 1
+    assert result.failed == 0
+
+    test_result = result.results[0]
+
+    assert test_result.passed is True
+    assert len(test_result.assertion_results) == 3
+    assert all(
+        assertion_result.passed
+        for assertion_result in test_result.assertion_results
+    )
+
+def test_suite_handles_partial_assertion_failures():
+    def my_agent(prompt: str):
+        return {
+            "answer": "Python is a programming language",
+            "confidence": 0.95,
+        }
+
+    agent = Agent.from_callable(my_agent)
+
+    test_case = TestCase(
+        name="partial_failure_test",
+        input="What is Python?",
+        assertions=[
+            TypeAssertion(expected_type=dict),
+            LengthAssertion(expected_length=3),
+            CustomAssertion(
+                check=lambda output: bool(output["answer"]),
+                description="Answer must not be empty",
+            ),
+        ],
+    )
+
+    suite = TestSuite(
+        name="partial_failure_suite",
+        agent=agent,
+        cases=[test_case],
+    )
+
+    result = suite.run()
+
+    assert result.total == 1
+    assert result.passed == 0
+    assert result.failed == 1
+
+    test_result = result.results[0]
+
+    assert test_result.passed is False
+    assert len(test_result.assertion_results) == 3
+
+    assert test_result.assertion_results[0].passed is True
+    assert test_result.assertion_results[1].passed is False
+    assert test_result.assertion_results[2].passed is True

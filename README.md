@@ -2,16 +2,16 @@
 
 # 🧪 AgentTest
 
-### A Python framework for testing, tracing, and analyzing AI agents.
+### A Python framework for testing, tracing, and evaluating AI agents.
 
-Evaluate the reliability and behavior of AI agents through structured test cases, reusable assertions, test suites, execution tracing, and performance statistics.
+Test your agents, validate their outputs, trace execution, and understand failures, in a way that is easier, more systematic, and framework-independent.
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](#tech-stack)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](#license)
+[![Assertions: 15](https://img.shields.io/badge/assertions-15-purple.svg)](#6-assertion-system)
 [![Tests: pytest](https://img.shields.io/badge/tests-pytest-0A9EDC.svg)](#running-tests)
-[![Status: Under Development](https://img.shields.io/badge/status-under%20development-orange.svg)](#roadmap)
+[![Status: Under Development](https://img.shields.io/badge/status-under%20development-orange.svg)](#current-status)
 
-[Features](#features) · [Installation](#installation) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Project Structure](#project-structure) · [Roadmap](#roadmap)
+[Why AgentTest?](#why-agenttest) · [Features](#current-features) · [Installation](#installation) · [Quick Start](#quick-start) · [Roadmap](#roadmap) · [Status](#current-status)
 
 </div>
 
@@ -23,7 +23,7 @@ Evaluate the reliability and behavior of AI agents through structured test cases
 
 ## Overview
 
-The goal of AgentTest is to make testing AI agents **as straightforward as testing regular Python applications**.
+AgentTest is a Python library that helps developers **test their AI agents, validate their outputs, trace execution, and understand failures**.
 
 Register your existing agent, run it through a unified executor, record a trace of what happened, and verify the result with reusable assertions and test suites, with no need to rewrite your agent.
 
@@ -35,108 +35,191 @@ flowchart LR
     D --> E[Statistics]
     B --> F[Test Runner]
     G[Assertions] --> F
-    F --> H[Structured Test Results]
-    I[Test Suite] --> F
-    H --> J[Pass / Fail Rates]
+    H[Test Suite] --> F
+    F --> I[Structured Test Results]
 ```
 
 ## Table of Contents
 
-- [Features](#features)
+- [Why AgentTest?](#why-agenttest)
+- [Current Features](#current-features)
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Configuration](#configuration)
-- [Project Structure](#project-structure)
 - [Running Tests](#running-tests)
+- [Project Structure](#project-structure)
 - [Tech Stack](#tech-stack)
 - [Roadmap](#roadmap)
-- [Vision](#vision)
-- [Contributing](#contributing)
+- [Design Principles](#design-principles)
+- [Current Status](#current-status)
 - [License](#license)
 
-## Features
+## Why AgentTest?
+
+AI agents are difficult to test because their outputs and execution behavior can vary. Traditional unit testing does not always provide enough visibility into what an agent actually did.
+
+AgentTest aims to answer four important questions:
+
+| Question | What AgentTest provides |
+|---|---|
+| **Is my agent working correctly?** | Test cases, assertions, and test suites |
+| **Are its responses meeting expectations?** | A rich set of output validators |
+| **Why did my agent fail?** | Execution traces with events, timestamps, and error details |
+| **How can I improve its behavior?** | Statistics today, automatic analysis planned |
+
+## Current Features
 
 ### 1. Agent Registration
 
-- Register any Python callable as an agent
-- Support synchronous and asynchronous agents
-- Give agents custom names
-- No need to rewrite your existing agent implementation
+Register an existing Python callable as an AgentTest agent.
+
+```python
+from agenttest import Agent
+
+def my_agent(prompt: str) -> str:
+    return f"Response: {prompt}"
+
+agent = Agent.from_callable(
+    runner=my_agent,
+    name="my_agent",
+)
+```
 
 ### 2. Agent Execution
 
-- Execute registered agents through a unified executor
-- Support synchronous and asynchronous execution
-- Capture execution duration
-- Track success and failure
-- Capture exception information
-- Return structured execution results
+Execute registered agents through the AgentTest executor.
+
+- Synchronous execution
+- Asynchronous execution
+- Execution duration tracking
+- Success and failure handling
+- Error information capture
 
 ### 3. Execution Tracing
 
-- Generate a unique trace for every execution
-- Record agent start, completion, and failure events
-- Capture timestamps and execution metadata
-- Optionally capture agent inputs and outputs
-- Track error messages and exception types
+AgentTest records observable events during agent execution.
 
-### 4. Trace Collection and Statistics
+- Unique trace IDs
+- Agent execution events
+- Execution timestamps
+- Execution duration
+- Success and failure status
+- Error messages and error types
+- Trace collection and filtering
+- Aggregated execution statistics
 
-- Store multiple execution traces
-- Retrieve traces by ID or agent name
-- Filter successful and failed executions
-- Calculate total, successful, and failed execution counts
-- Calculate success rate and average execution duration
-- Generate aggregated trace statistics
+### 4. Configurable Input and Output Capture
 
-### 5. Configurable Capture
+Configure whether agent inputs and outputs should be included in traces.
 
-- Choose whether agent inputs are captured in traces
-- Choose whether agent outputs are captured in traces
-- See [Configuration](#configuration) for details
+```python
+from agenttest import AgentTestConfig
 
-### 6. Built-in Assertions
+config = AgentTestConfig(
+    capture_input=True,
+    capture_output=True,
+)
+```
 
-Create test cases for your agents and validate their outputs using assertions.
+Configuration objects are **immutable** after creation.
 
-| Assertion | Description |
-|---|---|
-| `EqualsAssertion` | Checks exact equality |
-| `ContainsAssertion` | Checks whether the output contains a value |
-| `NotContainsAssertion` | Checks whether the output excludes a value |
-| `RegexAssertion` | Validates output using regular expressions |
-| `JSONAssertion` | Validates JSON output |
-| `PydanticModelAssertion` | Validates output against a Pydantic model |
-| `NumericAssertion` | Checks numeric ranges |
-| `ApproximateAssertion` | Checks approximate numeric equality using a tolerance |
+### 5. Agent Testing
 
-Each assertion returns an `AssertionResult` containing:
+Define individual test cases with expected outputs.
 
-- Pass/fail status
-- Expected value
-- Actual value
-- Human-readable explanation
+```python
+from agenttest import TestCase
+
+test_case = TestCase(
+    name="greeting_test",
+    input="Hello",
+    expected_output="Response: Hello",
+)
+```
+
+### 6. Assertion System
+
+AgentTest currently provides **15 assertion types**.
+
+| Category | Assertion | Purpose |
+|---|---|---|
+| **Text** | `EqualsAssertion` | Checks equality |
+| | `ContainsAssertion` | Checks whether output contains a value |
+| | `NotContainsAssertion` | Checks whether output excludes a value |
+| | `RegexAssertion` | Validates regular-expression patterns |
+| **Structure** | `JSONAssertion` | Validates JSON output |
+| | `PydanticModelAssertion` | Validates output against a Pydantic model |
+| | `TypeAssertion` | Checks output types |
+| **Numeric** | `NumericAssertion` | Checks numeric ranges |
+| | `ApproximateAssertion` | Checks approximate numeric equality |
+| | `GreaterThanAssertion` | Checks whether a number exceeds a value |
+| | `LessThanAssertion` | Checks whether a number is below a value |
+| **Size** | `LengthAssertion` | Checks output length |
+| | `EmptyAssertion` | Checks whether output is empty |
+| | `NotEmptyAssertion` | Checks whether output is non-empty |
+| **Custom** | `CustomAssertion` | Allows user-defined validation logic |
+
+Custom assertions also handle exceptions raised by user-provided checks and report them as failed assertions.
 
 ### 7. Test Runner
 
-- Execute individual test cases
-- Evaluate configured assertions
-- Support synchronous and asynchronous testing
-- Return structured test results
-- Associate test results with execution traces
+The `TestRunner` executes test cases against registered agents. It provides:
+
+- Test execution
+- Assertion evaluation
+- Structured test results
+- Execution error information
+- Trace ID association
+- Synchronous and asynchronous execution
 
 ### 8. Test Suites
 
-- Group multiple test cases
-- Execute complete test suites
-- Support synchronous and asynchronous execution
-- Calculate pass rates and failure rates
-- Retrieve individual test results
+Group multiple test cases into a single suite.
+
+```python
+from agenttest import Agent, TestCase, TestSuite
+
+def my_agent(prompt: str) -> str:
+    return prompt.upper()
+
+agent = Agent.from_callable(my_agent)
+
+cases = [
+    TestCase(
+        name="hello_test",
+        input="hello",
+        expected_output="HELLO",
+    ),
+    TestCase(
+        name="python_test",
+        input="python",
+        expected_output="PYTHON",
+    ),
+]
+
+suite = TestSuite(
+    name="uppercase_suite",
+    agent=agent,
+    cases=cases,
+)
+
+results = suite.run()
+```
+
+Suite results provide:
+
+- Total tests
+- Passed tests
+- Failed tests
+- Pass rate
+- Failure rate
+- Successful and failed test results
+- Individual result lookup
 
 ## Installation
 
 > [!NOTE]
-> AgentTest is not yet on PyPI, so install it from source.
+> AgentTest is not yet published on PyPI, so install it from source.
 
 **1. Clone the repository**
 
@@ -145,19 +228,20 @@ git clone https://github.com/omprakash20071125-a11y/AgentTest.git
 cd AgentTest
 ```
 
-**2. Create and activate a virtual environment**
+**2. Create a virtual environment**
 
 ```bash
 python -m venv .venv
-
-# macOS / Linux
-source .venv/bin/activate
-
-# Windows
-.venv\Scripts\activate
 ```
 
-**3. Install with development dependencies**
+**3. Activate it**
+
+| Platform | Command |
+|---|---|
+| macOS / Linux | `source .venv/bin/activate` |
+| Windows | `.venv\Scripts\activate` |
+
+**4. Install in development mode**
 
 ```bash
 pip install -e ".[dev]"
@@ -165,31 +249,18 @@ pip install -e ".[dev]"
 
 ## Quick Start
 
-### 1. Register an agent
+### Run an agent and inspect its result
 
 ```python
-from agenttest import Agent
+from agenttest import Agent, Executor
 
 def my_agent(prompt: str) -> str:
-    return f"Hello! You asked: {prompt}"
+    return f"Response: {prompt}"
 
-agent = Agent.from_callable(
-    runner=my_agent,
-    name="my_agent",
-)
-```
-
-### 2. Execute the agent
-
-```python
-from agenttest import Executor
+agent = Agent.from_callable(runner=my_agent, name="my_agent")
 
 executor = Executor()
-
-result = executor.execute(
-    agent,
-    "What is artificial intelligence?",
-)
+result = executor.execute(agent, "Hello")
 
 print(result.output)
 print(result.success)
@@ -197,51 +268,23 @@ print(result.duration)
 print(result.trace_id)
 ```
 
-### 3. Create a test case
+### Test it with assertions
 
 ```python
-from agenttest.testing.case import TestCase
-
-test_case = TestCase(
-    name="greeting_test",
-    input="Say hello",
-    expected_output="Hello! You asked: Say hello",
-)
-```
-
-### 4. Run the test
-
-```python
+from agenttest import TestCase
+from agenttest.testing.assertions import ContainsAssertion, NotContainsAssertion
 from agenttest.testing.runner import TestRunner
-
-runner = TestRunner()
-
-result = runner.run(agent, test_case)
-
-print("Test passed:", result.passed)
-print("Actual output:", result.actual_output)
-
-for assertion in result.assertion_results:
-    print(assertion.message)
-```
-
-### 5. Use assertions
-
-```python
-from agenttest.testing.assertions import (
-    ContainsAssertion,
-    NotContainsAssertion,
-)
 
 test_case = TestCase(
     name="response_quality_test",
-    input="Explain AI",
+    input="Hello",
     assertions=[
-        ContainsAssertion("artificial intelligence"),
+        ContainsAssertion("Response:"),
         NotContainsAssertion("I don't know"),
     ],
 )
 
+runner = TestRunner()
 result = runner.run(agent, test_case)
 
 print("Test passed:", result.passed)
@@ -249,28 +292,6 @@ print("Test passed:", result.passed)
 for assertion in result.assertion_results:
     print(assertion.passed, assertion.message)
 ```
-
-### 6. Run a test suite
-
-```python
-from agenttest import TestSuite
-
-suite = TestSuite(
-    name="My Agent Test Suite",
-    agent=agent,
-    cases=[test_case],
-)
-
-result = suite.run()
-
-print("Total tests:", result.total)
-print("Passed:", result.passed)
-print("Failed:", result.failed)
-print("Pass rate:", result.pass_rate)
-```
-
-> [!NOTE]
-> These examples demonstrate the current API. Advanced evaluation and analysis capabilities are planned for future releases.
 
 ## Configuration
 
@@ -295,47 +316,6 @@ executor = Executor(config=config)
 > [!NOTE]
 > Essential execution metadata, such as timestamps, event types, and execution status, is captured independently of these settings.
 
-## Project Structure
-
-```text
-agenttest/
-├── src/
-│   └── agenttest/
-│       ├── __init__.py
-│       ├── core/
-│       │   ├── __init__.py
-│       │   ├── agent.py
-│       │   ├── executor.py
-│       │   └── config.py
-│       ├── tracing/
-│       │   ├── __init__.py
-│       │   ├── events.py
-│       │   ├── trace.py
-│       │   ├── collector.py
-│       │   └── stats.py
-│       ├── testing/
-│       │   ├── __init__.py
-│       │   ├── assertions.py
-│       │   ├── case.py
-│       │   ├── runner.py
-│       │   └── suite.py
-│       └── analysis/
-│           └── __init__.py
-├── tests/
-├── examples/
-│   └── simple_agent.py
-├── pyproject.toml
-├── README.md
-└── .gitignore
-```
-
-| Package | Responsibility |
-|---|---|
-| `core` | Agent registration, execution, and configuration |
-| `tracing` | Events, traces, collection, and statistics |
-| `testing` | Assertions, test cases, runner, and test suites |
-| `analysis` | Reserved for future analysis capabilities |
-
 ## Running Tests
 
 Run the complete test suite:
@@ -344,11 +324,41 @@ Run the complete test suite:
 pytest -v
 ```
 
-Run a specific test file:
+## Project Structure
 
-```bash
-pytest -v tests/test_testing.py
+```text
+agenttest/
+├── src/
+│   └── agenttest/
+│       ├── __init__.py
+│       ├── core/
+│       │   ├── agent.py
+│       │   ├── config.py
+│       │   └── executor.py
+│       ├── tracing/
+│       │   ├── events.py
+│       │   ├── trace.py
+│       │   ├── collector.py
+│       │   └── stats.py
+│       ├── testing/
+│       │   ├── assertions.py
+│       │   ├── case.py
+│       │   ├── runner.py
+│       │   └── suite.py
+│       └── analysis/
+│           └── __init__.py
+├── tests/
+├── examples/
+├── pyproject.toml
+└── README.md
 ```
+
+| Package | Responsibility |
+|---|---|
+| `core` | Agent registration, execution, and configuration |
+| `tracing` | Events, traces, collection, and statistics |
+| `testing` | Assertions, test cases, runner, and test suites |
+| `analysis` | Reserved for future analysis capabilities |
 
 ## Tech Stack
 
@@ -361,47 +371,107 @@ pytest -v tests/test_testing.py
 
 ## Roadmap
 
-**Completed**
+AgentTest is actively evolving. Everything below is **planned**, not yet available.
 
-- [x] Agent registration
-- [x] Synchronous and asynchronous execution
-- [x] Execution tracing
-- [x] Trace collection and statistics
-- [x] Configurable input/output capture
-- [x] Test case abstraction
-- [x] Built-in assertions (equality, contains, regex, JSON, Pydantic, numeric, approximate)
-- [x] Structured assertion results
-- [x] Test runner
-- [x] Test suites
+<details open>
+<summary><b>Advanced Testing</b></summary>
 
-**Planned**
+- [ ] Parameterized testing
+- [ ] JSON path and schema validation
+- [ ] Multi-turn conversation testing
+- [ ] Scenario-based testing
+- [ ] Setup and teardown
+- [ ] Test tagging and filtering
 
-- [ ] Additional assertion types
-- [ ] Advanced test scenarios and conversation testing
-- [ ] LLM-as-a-judge evaluation
-- [ ] Response quality evaluation
-- [ ] Tool-call and agent trajectory tracing
-- [ ] Performance and reliability analysis
-- [ ] Security testing for AI agents
-- [ ] Automatic failure analysis and recommendations
-- [ ] Framework integrations
-- [ ] Reports and CLI support
+</details>
 
-## Vision
+<details open>
+<summary><b>Evaluation Engine</b></summary>
 
-AgentTest aims to help developers answer four important questions:
+- [ ] Deterministic evaluation
+- [ ] LLM-as-a-judge
+- [ ] Correctness evaluation
+- [ ] Relevance and completeness
+- [ ] Groundedness and coherence
+- [ ] Custom evaluators
 
-1. **Is my AI agent working correctly?**
-2. **How good are its responses?**
-3. **Why did my agent fail?**
-4. **How can I improve my agent?**
+</details>
 
-The long-term goal is to build a comprehensive testing and analysis framework for AI agents.
+<details open>
+<summary><b>Advanced Tracing</b></summary>
 
-## Contributing
+- [ ] Tool-call tracing
+- [ ] LLM-call tracing
+- [ ] Nested spans
+- [ ] Agent trajectory analysis
+- [ ] Token and model metadata
 
-Contributions, ideas, and suggestions are welcome. Since the project is under active development, please open an issue to discuss larger changes before submitting a pull request.
+</details>
+
+<details open>
+<summary><b>Performance and Reliability</b></summary>
+
+- [ ] Latency analysis
+- [ ] Token and cost tracking
+- [ ] Concurrency testing
+- [ ] Retry and failure recovery testing
+- [ ] Regression testing
+
+</details>
+
+<details open>
+<summary><b>Security Testing</b></summary>
+
+- [ ] Prompt injection testing
+- [ ] Jailbreak testing
+- [ ] Sensitive information leakage checks
+- [ ] Tool permission testing
+- [ ] Agent memory testing
+
+</details>
+
+<details open>
+<summary><b>Automatic Analysis</b></summary>
+
+- [ ] Failure analysis
+- [ ] Performance analysis
+- [ ] Behavior analysis
+- [ ] Reliability analysis
+- [ ] Actionable improvement recommendations
+
+</details>
+
+<details open>
+<summary><b>Ecosystem</b></summary>
+
+- [ ] LangChain integration
+- [ ] LangGraph integration
+- [ ] CrewAI integration
+- [ ] AutoGen integration
+- [ ] OpenAI Agents SDK integration
+- [ ] CLI and reporting
+- [ ] Pytest integration
+
+</details>
+
+## Design Principles
+
+| Principle | Description |
+|---|---|
+| **Framework agnostic** | Work with existing Python agent callables. |
+| **Developer friendly** | Simple APIs and understandable test results. |
+| **Modular** | Testing, tracing, evaluation, and analysis remain separate components. |
+| **Extensible** | Allow developers to introduce custom assertions and evaluators. |
+| **Observable** | Analyze observable agent behavior rather than assuming access to hidden model reasoning. |
+
+## Current Status
+
+AgentTest is under active development.
+
+The core execution, tracing, testing, assertion, and test-suite foundations are **implemented**. Advanced testing, evaluation, and automatic analysis capabilities are **planned**.
+
+Contributions, ideas, and feedback are welcome. Since the project is evolving quickly, please open an issue to discuss larger changes before submitting a pull request.
 
 ## License
 
-Released under the [MIT License](LICENSE).
+License information will be added before the first public release.

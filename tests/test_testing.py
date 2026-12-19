@@ -2,7 +2,7 @@ from agenttest.core.agent import Agent
 from agenttest.testing.case import TestCase
 from agenttest.testing.runner import TestRunner
 import pytest
-from agenttest.testing.assertions import RegexAssertion,JSONAssertion,PydanticModelAssertion,NumericAssertion,ApproximateAssertion
+from agenttest.testing.assertions import RegexAssertion,JSONAssertion,PydanticModelAssertion,NumericAssertion,ApproximateAssertion,TypeAssertion,LengthAssertion,EmptyAssertion,NotEmptyAssertion,GreaterThanAssertion,LessThanAssertion,CustomAssertion
 from pydantic import BaseModel
 
 
@@ -309,3 +309,266 @@ def test_approximate_assertion_rejects_negative_tolerance():
         assert False, "Expected ValueError"
     except ValueError:
         pass
+
+def test_type_assertion_passes():
+    assertion = TypeAssertion(expected_type=str)
+
+    result = assertion.evaluate("Hello")
+
+    assert result.passed is True
+    assert result.expected == "str"
+    assert result.actual == "str"
+
+
+def test_type_assertion_fails():
+    assertion = TypeAssertion(expected_type=str)
+
+    result = assertion.evaluate(123)
+
+    assert result.passed is False
+    assert result.expected == "str"
+    assert result.actual == "int"
+
+def test_length_assertion_passes():
+    assertion = LengthAssertion(expected_length=5)
+
+    result = assertion.evaluate("Hello")
+
+    assert result.passed is True
+    assert result.expected == 5
+    assert result.actual == 5
+
+
+def test_length_assertion_fails():
+    assertion = LengthAssertion(expected_length=3)
+
+    result = assertion.evaluate([1, 2])
+
+    assert result.passed is False
+    assert result.expected == 3
+    assert result.actual == 2
+
+
+def test_length_assertion_fails_for_non_sized_output():
+    assertion = LengthAssertion(expected_length=5)
+
+    result = assertion.evaluate(123)
+
+    assert result.passed is False
+    assert result.expected == 5
+    assert result.actual is None
+
+
+def test_length_assertion_rejects_negative_length():
+    with pytest.raises(ValueError):
+        LengthAssertion(expected_length=-1)
+
+def test_empty_assertion_passes_for_string():
+    assertion = EmptyAssertion()
+
+    result = assertion.evaluate("")
+
+    assert result.passed is True
+    assert result.expected == "empty"
+    assert result.actual == ""
+
+
+def test_empty_assertion_passes_for_list():
+    assertion = EmptyAssertion()
+
+    result = assertion.evaluate([])
+
+    assert result.passed is True
+
+
+def test_empty_assertion_passes_for_dict():
+    assertion = EmptyAssertion()
+
+    result = assertion.evaluate({})
+
+    assert result.passed is True
+
+
+def test_empty_assertion_fails_for_nonempty_output():
+    assertion = EmptyAssertion()
+
+    result = assertion.evaluate("Hello")
+
+    assert result.passed is False
+
+
+def test_empty_assertion_fails_for_non_sized_output():
+    assertion = EmptyAssertion()
+
+    result = assertion.evaluate(123)
+
+    assert result.passed is False
+
+def test_not_empty_assertion_passes_for_string():
+    assertion = NotEmptyAssertion()
+
+    result = assertion.evaluate("Hello")
+
+    assert result.passed is True
+    assert result.expected == "non-empty"
+    assert result.actual == "Hello"
+
+
+def test_not_empty_assertion_passes_for_list():
+    assertion = NotEmptyAssertion()
+
+    result = assertion.evaluate([1, 2, 3])
+
+    assert result.passed is True
+
+
+def test_not_empty_assertion_passes_for_dict():
+    assertion = NotEmptyAssertion()
+
+    result = assertion.evaluate({"name": "Agent"})
+
+    assert result.passed is True
+
+
+def test_not_empty_assertion_fails_for_empty_string():
+    assertion = NotEmptyAssertion()
+
+    result = assertion.evaluate("")
+
+    assert result.passed is False
+
+
+def test_not_empty_assertion_fails_for_non_sized_output():
+    assertion = NotEmptyAssertion()
+
+    result = assertion.evaluate(123)
+
+    assert result.passed is False
+
+def test_greater_than_assertion_passes():
+    assertion = GreaterThanAssertion(expected=0.7)
+
+    result = assertion.evaluate(0.9)
+
+    assert result.passed is True
+    assert result.expected == "> 0.7"
+    assert result.actual == 0.9
+
+
+def test_greater_than_assertion_fails_when_equal():
+    assertion = GreaterThanAssertion(expected=0.7)
+
+    result = assertion.evaluate(0.7)
+
+    assert result.passed is False
+
+
+def test_greater_than_assertion_fails_when_smaller():
+    assertion = GreaterThanAssertion(expected=0.7)
+
+    result = assertion.evaluate(0.5)
+
+    assert result.passed is False
+
+
+def test_greater_than_assertion_fails_for_string():
+    assertion = GreaterThanAssertion(expected=0.7)
+
+    result = assertion.evaluate("0.9")
+
+    assert result.passed is False
+
+
+def test_greater_than_assertion_rejects_boolean_expected():
+    with pytest.raises(TypeError):
+        GreaterThanAssertion(expected=True)
+
+def test_less_than_assertion_passes():
+    assertion = LessThanAssertion(expected=2.0)
+
+    result = assertion.evaluate(1.5)
+
+    assert result.passed is True
+    assert result.expected == "< 2.0"
+    assert result.actual == 1.5
+
+
+def test_less_than_assertion_fails_when_equal():
+    assertion = LessThanAssertion(expected=2.0)
+
+    result = assertion.evaluate(2.0)
+
+    assert result.passed is False
+
+
+def test_less_than_assertion_fails_when_greater():
+    assertion = LessThanAssertion(expected=2.0)
+
+    result = assertion.evaluate(2.5)
+
+    assert result.passed is False
+
+
+def test_less_than_assertion_fails_for_string():
+    assertion = LessThanAssertion(expected=2.0)
+
+    result = assertion.evaluate("1.5")
+
+    assert result.passed is False
+
+
+def test_less_than_assertion_rejects_boolean_expected():
+    with pytest.raises(TypeError):
+        LessThanAssertion(expected=True)
+
+def test_custom_assertion_passes():
+    assertion = CustomAssertion(
+        check=lambda output: output > 10,
+        description="Output must be greater than 10",
+    )
+
+    result = assertion.evaluate(15)
+
+    assert result.passed is True
+    assert result.expected == "Output must be greater than 10"
+    assert result.actual == 15
+
+
+def test_custom_assertion_fails():
+    assertion = CustomAssertion(
+        check=lambda output: output > 10,
+        description="Output must be greater than 10",
+    )
+
+    result = assertion.evaluate(5)
+
+    assert result.passed is False
+
+
+def test_custom_assertion_rejects_non_callable():
+    with pytest.raises(TypeError):
+        CustomAssertion(check="not a function")
+
+
+def test_custom_assertion_uses_default_description():
+    assertion = CustomAssertion(check=lambda output: output == "Hello")
+
+    result = assertion.evaluate("Hello")
+
+    assert result.passed is True
+    assert result.expected == "Custom assertion"
+
+def test_custom_assertion_handles_exception():
+    def faulty_check(output):
+        return output["confidence"] > 0.8
+
+    assertion = CustomAssertion(
+        check=faulty_check,
+        description="Confidence must be greater than 0.8",
+    )
+
+    result = assertion.evaluate("invalid output")
+
+    assert result.passed is False
+    assert "raised an exception" in result.message.lower()
+    assert "typeerror" in result.message.lower()

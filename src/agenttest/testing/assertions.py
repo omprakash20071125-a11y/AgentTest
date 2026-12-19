@@ -5,6 +5,7 @@ import re
 import json 
 import math
 from decimal import Decimal
+from collections.abc import Callable
 
 @dataclass
 class AssertionResult:
@@ -243,5 +244,197 @@ class ApproximateAssertion(Assertion):
                      f"but received {actual_output}"
             ),
             expected=self.expected,
+            actual=actual_output,
+        )
+
+class TypeAssertion(Assertion):
+    """Checks whether the output has the expected Python type."""
+
+    def __init__(self, expected_type: type):
+        self.expected_type = expected_type
+
+    def evaluate(self, actual_output: Any) -> AssertionResult:
+        passed = isinstance(actual_output, self.expected_type)
+
+        return AssertionResult(
+            passed=passed,
+            message=(
+                f"Output has the expected type "
+                f"{self.expected_type.__name__}"
+                if passed
+                else f"Expected type {self.expected_type.__name__}, "
+                     f"but received {type(actual_output).__name__}"
+            ),
+            expected=self.expected_type.__name__,
+            actual=type(actual_output).__name__,
+        )
+
+class LengthAssertion(Assertion):
+    """Checks whether the output has the expected length."""
+
+    def __init__(self, expected_length: int):
+        if (
+            isinstance(expected_length, bool)
+            or not isinstance(expected_length, int)
+        ):
+            raise TypeError("expected_length must be an integer.")
+
+        if expected_length < 0:
+            raise ValueError("expected_length cannot be negative.")
+
+        self.expected_length = expected_length
+
+    def evaluate(self, actual_output: Any) -> AssertionResult:
+        try:
+            actual_length = len(actual_output)
+            passed = actual_length == self.expected_length
+        except TypeError:
+            actual_length = None
+            passed = False
+
+        return AssertionResult(
+            passed=passed,
+            message=(
+                f"Output has the expected length {self.expected_length}"
+                if passed
+                else f"Expected length {self.expected_length}, "
+                     f"but received {actual_length}"
+            ),
+            expected=self.expected_length,
+            actual=actual_length,
+        )
+
+class EmptyAssertion(Assertion):
+    """Checks whether the agent output is empty."""
+
+    def evaluate(self, actual_output: Any) -> AssertionResult:
+        try:
+            passed = len(actual_output) == 0
+        except TypeError:
+            passed = False
+
+        return AssertionResult(
+            passed=passed,
+            message=(
+                "Output is empty"
+                if passed
+                else "Expected an empty output, "
+                     f"but received {actual_output}"
+            ),
+            expected="empty",
+            actual=actual_output,
+        )
+
+class NotEmptyAssertion(Assertion):
+    """Checks whether the agent output is not empty."""
+
+    def evaluate(self, actual_output: Any) -> AssertionResult:
+        try:
+            passed = len(actual_output) > 0
+        except TypeError:
+            passed = False
+
+        return AssertionResult(
+            passed=passed,
+            message=(
+                "Output is not empty"
+                if passed
+                else "Expected a non-empty output, "
+                     f"but received {actual_output}"
+            ),
+            expected="non-empty",
+            actual=actual_output,
+        )
+
+class GreaterThanAssertion(Assertion):
+    """Checks whether the output is greater than the expected value."""
+
+    def __init__(self, expected: float):
+        if isinstance(expected, bool) or not isinstance(expected, (int, float)):
+            raise TypeError("expected must be a number.")
+
+        self.expected = expected
+
+    def evaluate(self, actual_output: Any) -> AssertionResult:
+        passed = (
+            isinstance(actual_output, (int, float))
+            and not isinstance(actual_output, bool)
+            and actual_output > self.expected
+        )
+
+        return AssertionResult(
+            passed=passed,
+            message=(
+                f"Output is greater than {self.expected}"
+                if passed
+                else f"Expected a value greater than {self.expected}, "
+                     f"but received {actual_output}"
+            ),
+            expected=f"> {self.expected}",
+            actual=actual_output,
+        )
+
+class LessThanAssertion(Assertion):
+    """Checks whether the output is less than the expected value."""
+
+    def __init__(self, expected: float):
+        if isinstance(expected, bool) or not isinstance(expected, (int, float)):
+            raise TypeError("expected must be a number.")
+
+        self.expected = expected
+
+    def evaluate(self, actual_output: Any) -> AssertionResult:
+        passed = (
+            isinstance(actual_output, (int, float))
+            and not isinstance(actual_output, bool)
+            and actual_output < self.expected
+        )
+
+        return AssertionResult(
+            passed=passed,
+            message=(
+                f"Output is less than {self.expected}"
+                if passed
+                else f"Expected a value less than {self.expected}, "
+                     f"but received {actual_output}"
+            ),
+            expected=f"< {self.expected}",
+            actual=actual_output,
+        )
+
+class CustomAssertion(Assertion):
+    """Allows users to define custom validation logic."""
+
+    def __init__(
+        self,
+        check: Callable[[Any], bool],
+        description: str = "Custom assertion",
+    ):
+        if not callable(check):
+            raise TypeError("check must be callable.")
+
+        self.check = check
+        self.description = description
+
+    def evaluate(self, actual_output: Any) -> AssertionResult:
+        try:
+            passed = bool(self.check(actual_output))
+            message = (
+                f"{self.description} passed"
+                if passed
+                else f"{self.description} failed"
+            )
+
+        except Exception as error:
+            passed = False
+            message = (
+                f"{self.description} raised an exception: "
+                f"{type(error).__name__}: {error}"
+            )
+
+        return AssertionResult(
+            passed=passed,
+            message=message,
+            expected=self.description,
             actual=actual_output,
         )
