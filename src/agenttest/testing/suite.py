@@ -3,7 +3,7 @@ from agenttest.testing.runner import TestResult
 from agenttest.core.agent import Agent
 from agenttest.testing.case import TestCase
 from agenttest.testing.runner import TestRunner
-
+from collections.abc import Callable
 
 
 @dataclass
@@ -72,12 +72,20 @@ class TestSuite:
 
     
     def __init__(
-        self,
-        name: str,
-        agent: Agent,
-        cases: list[TestCase],
-        runner: TestRunner | None = None,
-    ):
+    self,
+    name: str,
+    agent: Agent,
+    cases: list[TestCase],
+    runner: TestRunner | None = None,
+    setup: Callable[[], None] | None = None,
+    teardown: Callable[[], None] | None = None,
+):      
+        if setup is not None and not callable(setup):
+            raise TypeError("setup must be callable.")
+
+        if teardown is not None and not callable(teardown):
+            raise TypeError("teardown must be callable.")
+        
         if not isinstance(name, str) or not name.strip():
             raise ValueError("Test suite name cannot be empty.")
 
@@ -102,15 +110,26 @@ class TestSuite:
         self.agent = agent
         self.cases = list(cases)
         self.runner = runner or TestRunner()
+        self.setup = setup
+        self.teardown = teardown
 
 
     def run(self) -> SuiteResult:
         """Execute all test cases synchronously."""
 
-        results = [
-            self.runner.run(self.agent, test_case)
-            for test_case in self.cases
-        ]
+        results = []
+
+        try:
+            if self.setup is not None:
+                self.setup()
+
+            for test_case in self.cases:
+                result = self.runner.run(self.agent, test_case)
+                results.append(result)
+
+        finally:
+            if self.teardown is not None:
+                self.teardown()
 
         return SuiteResult(
             suite_name=self.name,

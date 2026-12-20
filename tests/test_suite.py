@@ -382,3 +382,76 @@ def test_suite_runs_parameterized_test_cases():
     assert result.get_result("uppercase_1").passed is True
     assert result.get_result("uppercase_2").passed is True
     assert result.get_result("uppercase_3").passed is True
+
+def test_suite_setup_and_teardown():
+    execution_order = []
+
+    def setup():
+        execution_order.append("setup")
+
+    def teardown():
+        execution_order.append("teardown")
+
+    def agent_runner(prompt):
+        execution_order.append("agent")
+        return "Hello"
+
+    agent = Agent.from_callable(agent_runner)
+
+    cases = [
+        TestCase(
+            name="test_1",
+            input="Hello",
+            expected_output="Hello",
+        ),
+        TestCase(
+            name="test_2",
+            input="Hi",
+            expected_output="Hello",
+        ),
+    ]
+
+    suite = TestSuite(
+        name="hook_test",
+        agent=agent,
+        cases=cases,
+        setup=setup,
+        teardown=teardown,
+    )
+
+    result = suite.run()
+
+    assert result.total == 2
+    assert result.passed == 2
+
+    assert execution_order == [
+        "setup",
+        "agent",
+        "agent",
+        "teardown",
+    ]
+
+def test_suite_teardown_runs_when_setup_fails():
+    teardown_called = False
+
+    def setup():
+        raise RuntimeError("Setup failed")
+
+    def teardown():
+        nonlocal teardown_called
+        teardown_called = True
+
+    agent = Agent.from_callable(lambda prompt: "Hello")
+
+    suite = TestSuite(
+        name="setup_failure_test",
+        agent=agent,
+        cases=[],
+        setup=setup,
+        teardown=teardown,
+    )
+
+    with pytest.raises(RuntimeError, match="Setup failed"):
+        suite.run()
+
+    assert teardown_called is True
