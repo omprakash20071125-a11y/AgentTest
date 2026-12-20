@@ -455,3 +455,246 @@ def test_suite_teardown_runs_when_setup_fails():
         suite.run()
 
     assert teardown_called is True
+
+@pytest.mark.asyncio
+async def test_suite_async_setup_and_teardown():
+    execution_order = []
+
+    async def setup():
+        execution_order.append("setup")
+
+    async def teardown():
+        execution_order.append("teardown")
+
+    def agent_runner(prompt):
+        execution_order.append("agent")
+        return "Hello"
+
+    agent = Agent.from_callable(agent_runner)
+
+    cases = [
+        TestCase(
+            name="test_1",
+            input="Hello",
+            expected_output="Hello",
+        )
+    ]
+
+    suite = TestSuite(
+        name="async_hook_test",
+        agent=agent,
+        cases=cases,
+        setup=setup,
+        teardown=teardown,
+    )
+
+    result = await suite.run_async()
+
+    assert result.passed == 1
+    assert execution_order == [
+        "setup",
+        "agent",
+        "teardown",
+    ]
+
+def test_sync_run_rejects_async_setup():
+    async def setup():
+        pass
+
+    agent = Agent.from_callable(lambda prompt: "Hello")
+
+    suite = TestSuite(
+        name="async_setup",
+        agent=agent,
+        cases=[],
+        setup=setup,
+    )
+
+    with pytest.raises(TypeError, match="Use run_async"):
+        suite.run()
+
+def test_sync_run_rejects_async_teardown():
+    async def teardown():
+        pass
+
+    agent = Agent.from_callable(lambda prompt: "Hello")
+
+    suite = TestSuite(
+        name="async_teardown",
+        agent=agent,
+        cases=[],
+        teardown=teardown,
+    )
+
+    with pytest.raises(TypeError, match="Use run_async"):
+        suite.run()
+
+def test_suite_resolves_fixtures():
+    received_inputs = []
+
+    def agent_runner(prompt):
+        received_inputs.append(prompt)
+        return "Hello Alice"
+
+    agent = Agent.from_callable(agent_runner)
+
+    cases = [
+        TestCase(
+            name="greeting",
+            input="Hello {username}",
+            expected_output="Hello Alice",
+        )
+    ]
+
+    suite = TestSuite(
+        name="fixture_test",
+        agent=agent,
+        cases=cases,
+        fixtures={"username": "Alice"},
+    )
+
+    result = suite.run()
+
+    assert result.passed == 1
+    assert received_inputs == ["Hello Alice"]
+
+def test_suite_reuses_fixtures():
+    received_inputs = []
+
+    def agent_runner(prompt):
+        received_inputs.append(prompt)
+        return prompt
+
+    agent = Agent.from_callable(agent_runner)
+
+    cases = [
+        TestCase(name="first", input="Hello {name}", expected_output="Hello Alice"),
+        TestCase(name="second", input="Welcome {name}", expected_output="Welcome Alice"),
+    ]
+
+    suite = TestSuite(
+        name="shared_fixture_test",
+        agent=agent,
+        cases=cases,
+        fixtures={"name": "Alice"},
+    )
+
+    result = suite.run()
+
+    assert result.passed == 2
+    assert received_inputs == ["Hello Alice", "Welcome Alice"]
+
+def test_suite_rejects_missing_fixture():
+    agent = Agent.from_callable(lambda prompt: prompt)
+
+    cases = [
+        TestCase(
+            name="missing",
+            input="Hello {username}",
+            expected_output="Hello Alice",
+        )
+    ]
+
+    suite = TestSuite(
+        name="missing_fixture_test",
+        agent=agent,
+        cases=cases,
+    )
+
+    with pytest.raises(ValueError, match="Missing fixture"):
+        suite.run()
+
+def test_suite_rejects_invalid_fixtures():
+    agent = Agent.from_callable(lambda prompt: prompt)
+
+    with pytest.raises(TypeError, match="fixtures must be a dictionary"):
+        TestSuite(
+            name="invalid_fixture_test",
+            agent=agent,
+            cases=[],
+            fixtures=["Alice"],
+        )
+
+def test_suite_filters_by_tag():
+    agent = Agent.from_callable(lambda prompt: prompt)
+
+    cases = [
+        TestCase(name="test_1", input="A", expected_output="A", tags=["smoke"]),
+        TestCase(name="test_2", input="B", expected_output="B", tags=["slow"]),
+        TestCase(name="test_3", input="C", expected_output="C", tags=["smoke"]),
+    ]
+
+    suite = TestSuite(
+        name="tag_test",
+        agent=agent,
+        cases=cases,
+    )
+
+    result = suite.run(tags=["smoke"])
+
+    assert result.total == 2
+    assert result.passed == 2
+
+def test_suite_filters_by_multiple_tags():
+    agent = Agent.from_callable(lambda prompt: prompt)
+
+    cases = [
+        TestCase(name="test_1", input="A", expected_output="A", tags=["smoke"]),
+        TestCase(name="test_2", input="B", expected_output="B", tags=["critical"]),
+        TestCase(name="test_3", input="C", expected_output="C", tags=["slow"]),
+    ]
+
+    suite = TestSuite(
+        name="multi_tag_test",
+        agent=agent,
+        cases=cases,
+    )
+
+    result = suite.run(tags=["smoke", "critical"])
+
+    assert result.total == 2
+
+def test_suite_runs_all_cases_without_tag_filter():
+    agent = Agent.from_callable(lambda prompt: prompt)
+
+    cases = [
+        TestCase(name="test_1", input="A", expected_output="A"),
+        TestCase(name="test_2", input="B", expected_output="B"),
+    ]
+
+    suite = TestSuite(
+        name="all_cases_test",
+        agent=agent,
+        cases=cases,
+    )
+
+    result = suite.run()
+
+    assert result.total == 2
+
+def test_suite_rejects_empty_tag_filter():
+    agent = Agent.from_callable(lambda prompt: prompt)
+
+    suite = TestSuite(
+        name="invalid_tag_test",
+        agent=agent,
+        cases=[],
+    )
+
+    with pytest.raises(ValueError, match="At least one tag"):
+        suite.run(tags=[])
+
+def test_test_case_supports_setup_and_teardown():
+    setup_called = []
+    teardown_called = []
+
+    case = TestCase(
+        name="hook_test",
+        input="Hello",
+        expected_output="Hello",
+        setup=lambda: setup_called.append(True),
+        teardown=lambda: teardown_called.append(True),
+    )
+
+    assert callable(case.setup)
+    assert callable(case.teardown)

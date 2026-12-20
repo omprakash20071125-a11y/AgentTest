@@ -1,8 +1,8 @@
 
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
-
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from collections.abc import Callable
 from agenttest.testing.assertions import (
     Assertion,
     EqualsAssertion,
@@ -21,6 +21,9 @@ class TestCase(BaseModel):
     expected_output: Any = None
     assertions: list[Assertion] = Field(default_factory=list)
     description: str | None = None
+    tags: list[str] = Field(default_factory=list)
+    setup: Callable[[], Any] | None = None
+    teardown: Callable[[], Any] | None = None
 
     def get_assertions(self) -> list[Assertion]:
         """Return configured assertions or a default equality assertion."""
@@ -72,3 +75,14 @@ class TestCase(BaseModel):
             )
             for index, (test_input, expected_output) in enumerate(cases)
         ]
+    
+    @field_validator("tags")
+    @classmethod
+    def validate_tags(cls, tags: list[str]) -> list[str]:
+            if not all(isinstance(tag, str) and tag.strip() for tag in tags):
+                raise ValueError("Every tag must be a non-empty string.")
+
+            if len(tags) != len(set(tags)):
+                raise ValueError("Tags must be unique.")
+
+            return tags
