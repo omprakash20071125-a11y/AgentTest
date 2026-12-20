@@ -1,4 +1,3 @@
-
 import asyncio
 import inspect
 import time
@@ -158,4 +157,146 @@ class Executor:
                 error=str(exc),
                 error_type=type(exc).__name__,
                 trace_id=trace.trace_id
+            )
+    
+    def execute_with_history(
+        self,
+        agent: Agent,
+        prompt: str,
+        history: list[dict[str, str]],
+    ) -> ExecutionResult:
+        """Execute a conversational agent with previous conversation history."""
+
+        trace = self.collector.start_trace(agent.name)
+
+        trace.add_event(
+            TraceEvent(
+                event_type="agent.started",
+                data={
+                    "agent_name": agent.name,
+                    "input": {
+                        "prompt": prompt,
+                        "history": history,
+                    } if self.config.capture_input else None,
+                },
+            )
+        )
+
+        start_time = time.perf_counter()
+
+        try:
+            output = agent.runner(prompt, history=history)
+            duration = time.perf_counter() - start_time
+
+            trace.add_event(
+                TraceEvent(
+                    event_type="agent.completed",
+                    data={
+                        "duration": duration,
+                        "output": output if self.config.capture_output else None,
+                    },
+                )
+            )
+
+            return ExecutionResult(
+                output=output,
+                duration=duration,
+                success=True,
+                trace_id=trace.trace_id,
+            )
+
+        except Exception as exc:
+            duration = time.perf_counter() - start_time
+
+            trace.add_event(
+                TraceEvent(
+                    event_type="agent.failed",
+                    data={
+                        "duration": duration,
+                        "error": str(exc),
+                        "error_type": type(exc).__name__,
+                    },
+                )
+            )
+
+            return ExecutionResult(
+                output=None,
+                duration=duration,
+                success=False,
+                error=str(exc),
+                error_type=type(exc).__name__,
+                trace_id=trace.trace_id,
+            )
+
+    async def execute_with_history_async(
+        self,
+        agent: Agent,
+        prompt: str,
+        history: list[dict[str, str]],
+    ) -> ExecutionResult:
+        """Asynchronously execute a conversational agent with history."""
+
+        trace = self.collector.start_trace(agent.name)
+
+        trace.add_event(
+            TraceEvent(
+                event_type="agent.started",
+                data={
+                    "agent_name": agent.name,
+                    "input": {
+                        "prompt": prompt,
+                        "history": history,
+                    } if self.config.capture_input else None,
+                },
+            )
+        )
+
+        start_time = time.perf_counter()
+
+        try:
+            output = agent.runner(prompt, history=history)
+
+            if inspect.isawaitable(output):
+                output = await output
+
+            duration = time.perf_counter() - start_time
+
+            trace.add_event(
+                TraceEvent(
+                    event_type="agent.completed",
+                    data={
+                        "duration": duration,
+                        "output": output if self.config.capture_output else None,
+                    },
+                )
+            )
+
+            return ExecutionResult(
+                output=output,
+                duration=duration,
+                success=True,
+                trace_id=trace.trace_id,
+            )
+
+        except Exception as exc:
+            duration = time.perf_counter() - start_time
+
+            trace.add_event(
+                TraceEvent(
+                    event_type="agent.failed",
+                    data={
+                        "duration": duration,
+                        "error": str(exc),
+                        "error_type": type(exc).__name__,
+                    },
+                )
+            )
+
+            return ExecutionResult(
+                output=None,
+                duration=duration,
+                success=False,
+                error=str(exc),
+                error_type=type(exc).__name__,
+                trace_id=trace.trace_id,
             )

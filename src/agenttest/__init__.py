@@ -9,6 +9,9 @@ from agenttest.tracing.stats import TraceStats
 from agenttest.tracing.trace import Trace
 
 from agenttest.testing import (
+    AllOfAssertion,
+    AnyOfAssertion,
+    NotAssertion,
     Assertion,
     AssertionResult,
     EqualsAssertion,
@@ -34,6 +37,9 @@ from agenttest.testing import (
 )
 
 __all__ = [
+    "AllOfAssertion",
+    "AnyOfAssertion",
+    "NotAssertion",
     "Agent",
     "AgentTestConfig",
     "ExecutionResult",

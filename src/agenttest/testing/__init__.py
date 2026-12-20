@@ -1,4 +1,7 @@
 from agenttest.testing.assertions import (
+        AllOfAssertion,
+        AnyOfAssertion,
+        NotAssertion,
         Assertion,
         AssertionResult,
         EqualsAssertion,
@@ -22,6 +25,9 @@ from agenttest.testing.runner import TestResult, TestRunner
 from agenttest.testing.suite import SuiteResult, TestSuite
 
 __all__ = [
+    "AllOfAssertion",
+    "AnyOfAssertion",
+    "NotAssertion",
     "Assertion",
     "AssertionResult",
     "EqualsAssertion",

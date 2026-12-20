@@ -29,3 +29,46 @@ class TestCase(BaseModel):
             return self.assertions
 
         return [EqualsAssertion(expected=self.expected_output)]
+
+    @classmethod
+    def parametrize(
+        cls,
+        name: str,
+        cases: list[tuple[str, Any]],
+        assertions: list[Assertion] | None = None,
+    ) -> list["TestCase"]:
+        """Generate multiple test cases from input and expected output pairs."""
+
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Parameterized test name cannot be empty.")
+
+        if not isinstance(cases, list):
+            raise TypeError("cases must be a list of input/output pairs.")
+
+        if assertions is not None:
+            if not isinstance(assertions, list):
+                raise TypeError("assertions must be a list of Assertion instances.")
+
+            if not all(isinstance(assertion, Assertion) for assertion in assertions):
+                raise TypeError("Every item in assertions must be an Assertion instance.")
+
+        for index, case in enumerate(cases):
+            if not isinstance(case, tuple) or len(case) != 2:
+                raise ValueError(
+                    f"Case at index {index} must be a tuple containing input and expected output."
+                )
+
+            if not isinstance(case[0], str):
+                raise TypeError(
+                    f"Input at index {index} must be a string."
+                )
+
+        return [
+            cls(
+                name=f"{name}_{index + 1}",
+                input=test_input,
+                expected_output=expected_output,
+                assertions=list(assertions) if assertions is not None else [],
+            )
+            for index, (test_input, expected_output) in enumerate(cases)
+        ]

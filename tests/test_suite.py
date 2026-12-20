@@ -346,3 +346,39 @@ def test_suite_handles_partial_assertion_failures():
     assert test_result.assertion_results[0].passed is True
     assert test_result.assertion_results[1].passed is False
     assert test_result.assertion_results[2].passed is True
+
+def test_suite_runs_parameterized_test_cases():
+    def uppercase_agent(prompt: str) -> str:
+        return prompt.upper()
+
+    agent = Agent.from_callable(
+        runner=uppercase_agent,
+        name="uppercase_agent",
+    )
+
+    cases = TestCase.parametrize(
+        name="uppercase",
+        cases=[
+            ("hello", "HELLO"),
+            ("world", "WORLD"),
+            ("python", "PYTHON"),
+        ],
+    )
+
+    suite = TestSuite(
+        name="parameterized_suite",
+        agent=agent,
+        cases=cases,
+    )
+
+    result = suite.run()
+
+    assert result.suite_name == "parameterized_suite"
+    assert result.total == 3
+    assert result.passed == 3
+    assert result.failed == 0
+    assert result.pass_rate == 100.0
+
+    assert result.get_result("uppercase_1").passed is True
+    assert result.get_result("uppercase_2").passed is True
+    assert result.get_result("uppercase_3").passed is True

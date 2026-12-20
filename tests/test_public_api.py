@@ -71,3 +71,14 @@ def test_all_assertions_are_available_from_public_api():
     assert GreaterThanAssertion is not None
     assert LessThanAssertion is not None
     assert CustomAssertion is not None
+
+def test_composite_assertions_public_imports():
+    from agenttest import (
+        AllOfAssertion,
+        AnyOfAssertion,
+        NotAssertion,
+    )
+
+    assert AllOfAssertion is not None
+    assert AnyOfAssertion is not None
+    assert NotAssertion is not None

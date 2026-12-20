@@ -264,3 +264,54 @@ async def test_executor_records_async_error_type():
     assert result.success is False
     assert result.error == "Connection lost"
     assert result.error_type == "ConnectionError"
+
+
+def test_execute_with_history():
+    def conversational_agent(prompt, history):
+        if "What is my name?" in prompt:
+            return history[0]["content"]
+
+        return "Nice to meet you!"
+
+    agent = Agent.from_callable(conversational_agent)
+
+    executor = Executor()
+
+    history = [
+        {"role": "user", "content": "My name is Rahul."},
+        {"role": "assistant", "content": "Nice to meet you!"},
+    ]
+
+    result = executor.execute_with_history(
+        agent,
+        "What is my name?",
+        history,
+    )
+
+    assert result.success is True
+    assert result.output == "My name is Rahul."
+    assert result.trace_id is not None
+
+
+@pytest.mark.asyncio
+async def test_execute_with_history_async():
+    async def conversational_agent(prompt, history):
+        return history[0]["content"]
+
+    agent = Agent.from_callable(conversational_agent)
+
+    executor = Executor()
+
+    history = [
+        {"role": "user", "content": "My name is Rahul."},
+    ]
+
+    result = await executor.execute_with_history_async(
+        agent,
+        "What is my name?",
+        history,
+    )
+
+    assert result.success is True
+    assert result.output == "My name is Rahul."
+    assert result.trace_id is not None

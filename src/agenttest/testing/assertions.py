@@ -24,6 +24,109 @@ class Assertion:
         raise NotImplementedError
 
 
+class AllOfAssertion(Assertion):
+    """Passes only when all provided assertions pass."""
+
+    def __init__(self, assertions: list[Assertion]):
+        if not isinstance(assertions, list) or not assertions:
+            raise ValueError("assertions must be a non-empty list.")
+
+        if not all(isinstance(assertion, Assertion) for assertion in assertions):
+            raise TypeError("Every item must be an Assertion instance.")
+
+        self.assertions = list(assertions)
+
+    def evaluate(self, actual_output: Any) -> AssertionResult:
+        results = [
+            assertion.evaluate(actual_output)
+            for assertion in self.assertions
+        ]
+
+        passed_count = sum(result.passed for result in results)
+        total_count = len(results)
+        passed = passed_count == total_count
+
+        failed_messages = [
+            result.message for result in results if not result.passed
+        ]
+
+        message = (
+            f"All {total_count} assertions passed."
+            if passed
+            else (
+                f"{passed_count} of {total_count} assertions passed. "
+                f"Failures: {'; '.join(failed_messages)}"
+            )
+        )
+
+        return AssertionResult(
+            passed=passed,
+            message=message,
+            expected=[result.expected for result in results],
+            actual=actual_output,
+        )
+
+
+class AnyOfAssertion(Assertion):
+    """Passes when at least one provided assertion passes."""
+
+    def __init__(self, assertions: list[Assertion]):
+        if not isinstance(assertions, list) or not assertions:
+            raise ValueError("assertions must be a non-empty list.")
+
+        if not all(isinstance(assertion, Assertion) for assertion in assertions):
+            raise TypeError("Every item must be an Assertion instance.")
+
+        self.assertions = list(assertions)
+
+    def evaluate(self, actual_output: Any) -> AssertionResult:
+        results = [
+            assertion.evaluate(actual_output)
+            for assertion in self.assertions
+        ]
+
+        passed_count = sum(result.passed for result in results)
+        total_count = len(results)
+        passed = passed_count > 0
+
+        message = (
+            f"At least one assertion passed ({passed_count}/{total_count})."
+            if passed
+            else f"All {total_count} assertions failed."
+        )
+
+        return AssertionResult(
+            passed=passed,
+            message=message,
+            expected=[result.expected for result in results],
+            actual=actual_output,
+        )
+
+
+class NotAssertion(Assertion):
+    """Passes when the wrapped assertion fails."""
+
+    def __init__(self, assertion: Assertion):
+        if not isinstance(assertion, Assertion):
+            raise TypeError("assertion must be an Assertion instance.")
+
+        self.assertion = assertion
+
+    def evaluate(self, actual_output: Any) -> AssertionResult:
+        result = self.assertion.evaluate(actual_output)
+        passed = not result.passed
+
+        return AssertionResult(
+            passed=passed,
+            message=(
+                f"Negated assertion passed: {result.message}"
+                if passed
+                else f"Negated assertion failed: {result.message}"
+            ),
+            expected=f"NOT ({result.expected})",
+            actual=result.actual,
+        )
+
 class EqualsAssertion(Assertion):
     """Checks whether the actual output equals the expected output."""
 
@@ -139,6 +242,85 @@ class JSONAssertion(Assertion):
             ),
             expected="Valid JSON",
             actual=actual_output,
+        )
+
+class JSONPathAssertion(Assertion):
+    """Checks whether a value at a JSON path matches the expected value."""
+
+    def __init__(self, path: str, expected: Any):
+        if not isinstance(path, str) or not path.startswith("$"):
+            raise ValueError("JSON path must start with '$'.")
+
+        self.path = path
+        self.expected = expected
+
+        # Parse the path into object keys and array indexes.
+        self.tokens = []
+        position = 1
+
+        while position < len(path):
+            match = re.match(
+                r"\.([a-zA-Z_][a-zA-Z0-9_]*)|\[(\d+)\]",
+                path[position:],
+            )
+
+            if not match:
+                raise ValueError(f"Invalid JSON path: {path}")
+
+            key, index = match.groups()
+
+            if key is not None:
+                self.tokens.append(key)
+            else:
+                self.tokens.append(int(index))
+
+            position += match.end()
+
+    def evaluate(self, actual_output: Any) -> AssertionResult:
+        try:
+            if not isinstance(actual_output, str):
+                raise TypeError("Output must be a JSON string.")
+
+            data = json.loads(actual_output)
+
+        except (json.JSONDecodeError, TypeError):
+            return AssertionResult(
+                passed=False,
+                message="Output is not valid JSON",
+                expected=self.expected,
+                actual=actual_output,
+            )
+
+        current = data
+
+        for token in self.tokens:
+            try:
+                if isinstance(token, str) and isinstance(current, dict):
+                    current = current[token]
+                elif isinstance(token, int) and isinstance(current, list):
+                    current = current[token]
+                else:
+                    raise KeyError(token)
+
+            except (KeyError, IndexError):
+                return AssertionResult(
+                    passed=False,
+                    message=f"JSON path '{self.path}' was not found",
+                    expected=self.expected,
+                    actual=None,
+                )
+
+        passed = current == self.expected
+
+        return AssertionResult(
+            passed=passed,
+            message=(
+                f"Value at '{self.path}' matches expected value"
+                if passed
+                else f"Value at '{self.path}' does not match expected value"
+            ),
+            expected=self.expected,
+            actual=current,
         )
 
 class PydanticModelAssertion(Assertion):
