@@ -141,12 +141,26 @@ class TestSuite:
 
         results = []
 
-        for test_case in self.cases:
-            result = await self.runner.run_async(
-                self.agent,
-                test_case,
-            )
-            results.append(result)
+        try:
+            if self.setup is not None:
+                setup_result = self.setup()
+
+                if inspect.isawaitable(setup_result):
+                    await setup_result
+
+            for test_case in self.cases:
+                result = await self.runner.run_async(
+                    self.agent,
+                    test_case,
+                )
+                results.append(result)
+
+        finally:
+            if self.teardown is not None:
+                teardown_result = self.teardown()
+
+                if inspect.isawaitable(teardown_result):
+                    await teardown_result
 
         return SuiteResult(
             suite_name=self.name,
