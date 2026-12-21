@@ -24,14 +24,18 @@ class TestCase(BaseModel):
     tags: list[str] = Field(default_factory=list)
     setup: Callable[[], Any] | None = None
     teardown: Callable[[], Any] | None = None
+    depends_on: list[str] = Field(default_factory=list)
 
     def get_assertions(self) -> list[Assertion]:
-        """Return configured assertions or a default equality assertion."""
-
         if self.assertions:
             return self.assertions
 
-        return [EqualsAssertion(expected=self.expected_output)]
+        # Only apply default equality when expected_output was explicitly provided.
+        if "expected_output" in self.model_fields_set:
+            return [EqualsAssertion(expected=self.expected_output)]
+
+        # No expected output means there is nothing to assert.
+        return []
 
     @classmethod
     def parametrize(
@@ -86,3 +90,19 @@ class TestCase(BaseModel):
                 raise ValueError("Tags must be unique.")
 
             return tags
+
+    @field_validator("depends_on")
+    @classmethod
+    def validate_dependencies(cls, dependencies: list[str]) -> list[str]:
+        if not all(
+            isinstance(dependency, str) and dependency.strip()
+            for dependency in dependencies
+        ):
+            raise ValueError(
+                "Every dependency must be a non-empty string."
+            )
+
+        if len(dependencies) != len(set(dependencies)):
+            raise ValueError("Dependencies must be unique.")
+
+        return dependencies

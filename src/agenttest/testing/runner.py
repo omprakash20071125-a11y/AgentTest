@@ -19,6 +19,7 @@ class TestResult:
     assertion_results: list[AssertionResult] = field(default_factory=list)
     execution_error: str | None = None
     trace_id: str | None = None
+    skipped: bool = False
 
 
 class TestRunner:
