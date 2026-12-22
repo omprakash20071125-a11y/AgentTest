@@ -68,7 +68,7 @@ class Executor:
                 trace_id=trace.trace_id
             )
 
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             duration = time.perf_counter() - start_time
 
             trace.add_event(
@@ -136,7 +136,7 @@ class Executor:
                 trace_id=trace.trace_id
             )
 
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             duration = time.perf_counter() - start_time
 
             trace.add_event(
@@ -205,7 +205,7 @@ class Executor:
                 trace_id=trace.trace_id,
             )
 
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             duration = time.perf_counter() - start_time
 
             trace.add_event(
@@ -278,7 +278,7 @@ class Executor:
                 trace_id=trace.trace_id,
             )
 
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             duration = time.perf_counter() - start_time
 
             trace.add_event(

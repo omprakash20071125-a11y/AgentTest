@@ -38,6 +38,7 @@ classifiers = [
 
 dependencies = [
     "pydantic>=2.0",
+    "exceptiongroup>=1.2"
 ]
 
 [project.urls]

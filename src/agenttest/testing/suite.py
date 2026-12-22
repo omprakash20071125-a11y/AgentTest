@@ -4,6 +4,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from exceptiongroup import ExceptionGroup
+
 from agenttest.core.agent import Agent
 from agenttest.testing.case import TestCase
 from agenttest.testing.fixtures import (
@@ -407,7 +409,7 @@ class TestSuite:
                     resolved_case,
                 )
 
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001
                 result = self._create_hook_failure_result(
                     test_case,
                     stage,
@@ -421,7 +423,7 @@ class TestSuite:
                             test_case.teardown,
                             "test teardown",
                         )
-                    except Exception as error:
+                    except Exception as error:  # noqa: BLE001
                         if result is None:
                             result = self._create_hook_failure_result(
                                 test_case,
@@ -469,7 +471,7 @@ class TestSuite:
                     resolved_case,
                 )
 
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001
                 result = self._create_hook_failure_result(
                     test_case,
                     stage,
@@ -484,7 +486,7 @@ class TestSuite:
                         if inspect.isawaitable(teardown_result):
                             await teardown_result
 
-                    except Exception as error:
+                    except Exception as error:  # noqa: BLE001
                         if result is None:
                             result = self._create_hook_failure_result(
                                 test_case,
@@ -534,13 +536,13 @@ class TestSuite:
 
         try:
             self.fixture_manager.close_suite()
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             errors.append(error)
 
         if self._owns_fixture_session:
             try:
                 self.fixture_manager.session.close()
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001
                 errors.append(error)
 
         if errors:
@@ -559,13 +561,13 @@ class TestSuite:
 
         try:
             await self.fixture_manager.aclose_suite()
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             errors.append(error)
 
         if self._owns_fixture_session:
             try:
                 await self.fixture_manager.session.aclose()
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001
                 errors.append(error)
 
         if errors:

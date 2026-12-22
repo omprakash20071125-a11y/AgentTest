@@ -1,8 +1,9 @@
-
 import inspect
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
+
+from exceptiongroup import ExceptionGroup
 
 FixtureScope = Literal["function", "suite", "session"]
 
@@ -342,7 +343,7 @@ class FixtureManager:
                         "Async fixture teardown requires aclose()."
                     )
 
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001
                 errors.append(error)
 
         cache.values.clear()
@@ -368,7 +369,7 @@ class FixtureManager:
                 if inspect.isawaitable(result):
                     await result
 
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001
                 errors.append(error)
 
         cache.values.clear()

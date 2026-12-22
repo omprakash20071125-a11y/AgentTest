@@ -128,6 +128,7 @@ class NotAssertion(Assertion):
             actual=result.actual,
         )
 
+
 class EqualsAssertion(Assertion):
     """Checks whether the actual output equals the expected output."""
 
@@ -196,6 +197,7 @@ class NotContainsAssertion(Assertion):
             actual=actual_output,
         )
 
+
 class RegexAssertion(Assertion):
     """Checks whether the agent output matches a regex pattern."""
 
@@ -219,7 +221,8 @@ class RegexAssertion(Assertion):
             expected=self.pattern,
             actual=actual_output,
         )
-    
+
+
 class JSONAssertion(Assertion):
     """Checks whether the agent output is valid JSON."""
 
@@ -245,6 +248,7 @@ class JSONAssertion(Assertion):
             actual=actual_output,
         )
 
+
 class JSONPathAssertion(Assertion):
     """Checks whether a value at a JSON path matches the expected value."""
 
@@ -254,8 +258,6 @@ class JSONPathAssertion(Assertion):
 
         self.path = path
         self.expected = expected
-
-        # Parse the path into object keys and array indexes.
         self.tokens = []
         position = 1
 
@@ -296,7 +298,13 @@ class JSONPathAssertion(Assertion):
 
         for token in self.tokens:
             try:
-                if isinstance(token, str) and isinstance(current, dict) or isinstance(token, int) and isinstance(current, list):
+                if (
+                    isinstance(token, str)
+                    and isinstance(current, dict)
+                ) or (
+                    isinstance(token, int)
+                    and isinstance(current, list)
+                ):
                     current = current[token]
                 else:
                     raise KeyError(token)
@@ -321,6 +329,7 @@ class JSONPathAssertion(Assertion):
             expected=self.expected,
             actual=current,
         )
+
 
 class PydanticModelAssertion(Assertion):
     """Validates JSON output against a Pydantic model."""
@@ -349,6 +358,7 @@ class PydanticModelAssertion(Assertion):
             actual=actual_output,
         )
 
+
 class NumericAssertion(Assertion):
     """Checks whether a numeric output falls within a range."""
 
@@ -360,9 +370,8 @@ class NumericAssertion(Assertion):
         if minimum is None and maximum is None:
             raise ValueError("At least one of minimum or maximum is required.")
 
-        if minimum is not None and maximum is not None:
-            if minimum > maximum:
-                raise ValueError("minimum cannot be greater than maximum.")
+        if minimum is not None and maximum is not None and minimum > maximum:
+            raise ValueError("minimum cannot be greater than maximum.")
 
         self.minimum = minimum
         self.maximum = maximum
@@ -392,6 +401,7 @@ class NumericAssertion(Assertion):
             },
             actual=actual_output,
         )
+
 
 class ApproximateAssertion(Assertion):
     """Checks whether a numeric output is approximately equal to a value."""
@@ -428,6 +438,7 @@ class ApproximateAssertion(Assertion):
             actual=actual_output,
         )
 
+
 class TypeAssertion(Assertion):
     """Checks whether the output has the expected Python type."""
 
@@ -449,6 +460,7 @@ class TypeAssertion(Assertion):
             expected=self.expected_type.__name__,
             actual=type(actual_output).__name__,
         )
+
 
 class LengthAssertion(Assertion):
     """Checks whether the output has the expected length."""
@@ -485,6 +497,7 @@ class LengthAssertion(Assertion):
             actual=actual_length,
         )
 
+
 class EmptyAssertion(Assertion):
     """Checks whether the agent output is empty."""
 
@@ -506,6 +519,7 @@ class EmptyAssertion(Assertion):
             actual=actual_output,
         )
 
+
 class NotEmptyAssertion(Assertion):
     """Checks whether the agent output is not empty."""
 
@@ -526,6 +540,7 @@ class NotEmptyAssertion(Assertion):
             expected="non-empty",
             actual=actual_output,
         )
+
 
 class GreaterThanAssertion(Assertion):
     """Checks whether the output is greater than the expected value."""
@@ -555,6 +570,7 @@ class GreaterThanAssertion(Assertion):
             actual=actual_output,
         )
 
+
 class LessThanAssertion(Assertion):
     """Checks whether the output is less than the expected value."""
 
@@ -583,6 +599,7 @@ class LessThanAssertion(Assertion):
             actual=actual_output,
         )
 
+
 class CustomAssertion(Assertion):
     """Allows users to define custom validation logic."""
 
@@ -606,7 +623,7 @@ class CustomAssertion(Assertion):
                 else f"{self.description} failed"
             )
 
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             passed = False
             message = (
                 f"{self.description} raised an exception: "

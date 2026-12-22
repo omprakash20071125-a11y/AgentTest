@@ -121,7 +121,7 @@ class PerformanceRunner:
     ) -> PerformanceResult:
 
         if isinstance(iterations, bool) or not isinstance(iterations, int):
-            raise ValueError("iterations must be a positive integer.")
+            raise TypeError("iterations must be a positive integer.")
 
         if iterations <= 0:
             raise ValueError("iterations must be a positive integer.")

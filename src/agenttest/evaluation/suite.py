@@ -122,7 +122,7 @@ class EvaluationSuite:
 
                 results.append(result)
 
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 results.append(
                     EvaluationResult(
                         evaluator_name=evaluator_name,
@@ -190,7 +190,7 @@ class EvaluationSuite:
 
                 return result
 
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 return EvaluationResult(
                     evaluator_name=evaluator_name,
                     score=0.0,

@@ -58,11 +58,19 @@ def test_performance_runner_calculates_success_rate():
     assert result.failure_rate == 0.0
 
 
-@pytest.mark.parametrize("iterations", [0, -1, 1.5, True, "5"])
-def test_performance_runner_rejects_invalid_iterations(iterations):
+@pytest.mark.parametrize("iterations", [0, -1])
+def test_performance_runner_rejects_non_positive_iterations(iterations):
     agent = Agent.from_callable(lambda prompt: "Success")
 
     with pytest.raises(ValueError):
+        PerformanceRunner().run(agent, "Hello", iterations=iterations)
+
+
+@pytest.mark.parametrize("iterations", [1.5, True, "5"])
+def test_performance_runner_rejects_non_integer_iterations(iterations):
+    agent = Agent.from_callable(lambda prompt: "Success")
+
+    with pytest.raises(TypeError):
         PerformanceRunner().run(agent, "Hello", iterations=iterations)
 
 
