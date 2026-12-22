@@ -151,7 +151,7 @@ python -m venv .venv
 **3. Install AgentTest**
 
 ```bash
-pip install agenttest-framework .
+pip install -e .
 ```
 
 For development (includes testing and linting tools):
@@ -160,6 +160,13 @@ For development (includes testing and linting tools):
 pip install -e ".[dev]"
 ```
 
+Install from PyPI
+
+AgentTest is published:
+
+```bash
+pip install agenttest-framework
+```
 ---
 
 ## Quick Start
