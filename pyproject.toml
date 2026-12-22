@@ -6,14 +6,44 @@ build-backend = "hatchling.build"
 [project]
 name = "agenttest"
 version = "0.1.0"
-description = "Python framework for AI agent testing, evaluation and analysis"
+description = "Python framework for AI agent testing, evaluation, tracing, performance benchmarking and analysis"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
+keywords = [
+    "ai",
+    "agents",
+    "agent-testing",
+    "llm",
+    "testing",
+    "evaluation",
+    "observability",
+    "benchmarking",
+]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Testing",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 
 dependencies = [
-    "pydantic>=2.0"
+    "pydantic>=2.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/omprakash20071125-a11y/AgentTest"
+Repository = "https://github.com/omprakash20071125-a11y/AgentTest"
+Issues = "https://github.com/omprakash20071125-a11y/AgentTest/issues"
 
 [project.optional-dependencies]
 dev = [
@@ -21,7 +51,8 @@ dev = [
     "pytest-asyncio",
     "ruff",
     "mypy",
-    "build"
+    "build",
+    "twine",
 ]
 
 [tool.hatch.build.targets.wheel]
