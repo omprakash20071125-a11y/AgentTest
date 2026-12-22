@@ -181,3 +181,98 @@ def test_trace_groups_events_by_call_id():
     assert len(call_events) == 2
     assert call_events[0].event_type == "tool.started"
     assert call_events[1].event_type == "tool.completed"
+
+
+from agenttest.tracing.recorder import TraceRecorder
+from agenttest.tracing.trace import Trace
+
+
+def test_recorder_tracks_tool_success():
+    trace = Trace(agent_name="research_agent")
+    recorder = TraceRecorder(trace)
+
+    call_id = recorder.tool_started(
+        tool_name="search",
+        arguments={"query": "AI agents"},
+    )
+
+    recorder.tool_completed(
+        call_id=call_id,
+        tool_name="search",
+        result={"results": 3},
+        duration=0.5,
+    )
+
+    events = trace.get_call_events(call_id)
+
+    assert len(events) == 2
+    assert events[0].event_type == "tool.started"
+    assert events[1].event_type == "tool.completed"
+
+
+def test_recorder_tracks_tool_failure():
+    trace = Trace(agent_name="research_agent")
+    recorder = TraceRecorder(trace)
+
+    call_id = recorder.tool_started("search")
+
+    recorder.tool_failed(
+        call_id=call_id,
+        tool_name="search",
+        error=RuntimeError("Search unavailable"),
+        duration=0.2,
+    )
+
+    events = trace.get_call_events(call_id)
+
+    assert len(events) == 2
+    assert events[1].event_type == "tool.failed"
+    assert events[1].error_type == "RuntimeError"
+
+
+def test_recorder_tracks_llm_success():
+    trace = Trace(agent_name="research_agent")
+    recorder = TraceRecorder(trace)
+
+    call_id = recorder.llm_started(
+        model="example-model",
+        provider="example-provider",
+        prompt="Explain RAG.",
+    )
+
+    recorder.llm_completed(
+        call_id=call_id,
+        model="example-model",
+        response="RAG combines retrieval and generation.",
+        duration=1.2,
+        prompt_tokens=100,
+        completion_tokens=30,
+        total_tokens=130,
+    )
+
+    events = trace.get_call_events(call_id)
+
+    assert len(events) == 2
+    assert events[0].event_type == "llm.started"
+    assert events[1].event_type == "llm.completed"
+    assert events[1].total_tokens == 130
+
+
+def test_recorder_tracks_llm_failure():
+    trace = Trace(agent_name="research_agent")
+    recorder = TraceRecorder(trace)
+
+    call_id = recorder.llm_started(model="example-model")
+
+    recorder.llm_failed(
+        call_id=call_id,
+        model="example-model",
+        error=RuntimeError("API unavailable"),
+        duration=0.3,
+    )
+
+    events = trace.get_call_events(call_id)
+
+    assert len(events) == 2
+    assert events[1].event_type == "llm.failed"
+    assert events[1].error_type == "RuntimeError"
