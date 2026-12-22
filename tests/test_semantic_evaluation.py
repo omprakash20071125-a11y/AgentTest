@@ -2,7 +2,7 @@
 import pytest
 
 from agenttest.evaluation import SemanticSimilarityEvaluator
-
+from agenttest.evaluation import EvaluationResult 
 
 def fake_embedding(text):
     """Deterministic fake embedding for testing."""
@@ -100,3 +100,26 @@ def test_semantic_similarity_rejects_invalid_threshold():
             embedding_function=fake_embedding,
             threshold=1.5,
         )
+
+def test_semantic_score_is_normalized():
+    result = EvaluationResult(
+        evaluator_name="semantic",
+        score=-0.5,
+        passed=False,
+        reason="Low similarity.",
+        score_range=(-1.0, 1.0),
+    )
+
+    assert result.normalized_score == 0.25
+
+
+def test_positive_semantic_score_is_normalized():
+    result = EvaluationResult(
+        evaluator_name="semantic",
+        score=0.8,
+        passed=True,
+        reason="High similarity.",
+        score_range=(-1.0, 1.0),
+    )
+
+    assert result.normalized_score == 0.9

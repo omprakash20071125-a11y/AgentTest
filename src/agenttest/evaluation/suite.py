@@ -34,10 +34,13 @@ class EvaluationSuiteResult:
 
     @property
     def average_score(self) -> float:
-        if self.total == 0:
+        if not self.results:
             return 0.0
 
-        return sum(result.score for result in self.results) / self.total
+        return sum(
+            result.normalized_score
+            for result in self.results
+        ) / len(self.results)
 
     @property
     def overall_passed(self) -> bool:

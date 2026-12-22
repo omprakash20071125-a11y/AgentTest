@@ -1,4 +1,3 @@
-
 import math
 from collections.abc import Callable
 
@@ -13,6 +12,7 @@ class SemanticSimilarityEvaluator(Evaluator):
         expected: str,
         embedding_function: Callable[[str], list[float]],
         threshold: float = 0.8,
+        score_range=(-1.0, 1.0),
     ):
         if not isinstance(expected, str) or not expected.strip():
             raise ValueError("Expected text must be a non-empty string.")
