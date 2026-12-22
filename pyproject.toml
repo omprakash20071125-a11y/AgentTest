@@ -21,6 +21,10 @@ keywords = [
     "benchmarking",
 ]
 
+authors = [
+    { name = "Om Prakash Gupta" }
+]
+
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
