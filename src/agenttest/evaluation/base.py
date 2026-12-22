@@ -2,7 +2,7 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
-
+import math
 
 @dataclass
 class EvaluationResult:
@@ -15,8 +15,17 @@ class EvaluationResult:
     details: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self):
-        if not 0.0 <= self.score <= 1.0:
-            raise ValueError("Score must be between 0.0 and 1.0.")
+        if isinstance(self.score, bool):
+            raise TypeError("Score must be numeric.")
+
+        if not isinstance(self.score, (int, float)):
+            raise TypeError("Score must be numeric.")
+
+        if not math.isfinite(self.score):
+            raise ValueError("Score must be finite.")
+
+        if not -1.0 <= self.score <= 1.0:
+            raise ValueError("Score must be between -1.0 and 1.0.")
 
 
 class Evaluator(ABC):
