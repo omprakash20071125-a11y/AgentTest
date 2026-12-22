@@ -4,7 +4,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "agenttest"
+name = "agenttest-framework"
 version = "0.1.0"
 description = "Python framework for AI agent testing, evaluation, tracing, performance benchmarking and analysis"
 readme = "README.md"
