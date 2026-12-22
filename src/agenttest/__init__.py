@@ -8,6 +8,12 @@ from agenttest.tracing.events import TraceEvent
 from agenttest.tracing.stats import TraceStats
 from agenttest.tracing.trace import Trace
 
+from agenttest.performance import (
+    PerformanceResult,
+    PerformanceRunner,
+    BenchmarkResult,
+)
+
 from agenttest.testing.fixtures import (
     Fixture,
     FixtureCache,
@@ -96,4 +102,7 @@ __all__ = [
     "FixtureCache",
     "FixtureManager",
     "FixtureSession",
+    "PerformanceResult",
+    "PerformanceRunner",
+    "BenchmarkResult",
 ]
