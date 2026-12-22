@@ -9,6 +9,14 @@ from agenttest.evaluation.deterministic import (
     NumericEvaluator,
 )
 
+from agenttest.evaluation.judges import (
+    CorrectnessEvaluator,
+    RelevanceEvaluator,
+    CompletenessEvaluator,
+    CoherenceEvaluator,
+    GroundednessEvaluator,
+)
+
 from agenttest.evaluation.suite import (
     EvaluationSuite,
     EvaluationSuiteResult,
@@ -27,4 +35,9 @@ __all__ = [
     "EvaluationSuiteResult",
     "SemanticSimilarityEvaluator",
     "LLMJudgeEvaluator",
+    "CorrectnessEvaluator",
+    "RelevanceEvaluator",
+    "CompletenessEvaluator",
+    "CoherenceEvaluator",
+    "GroundednessEvaluator",
 ]
