@@ -27,6 +27,12 @@ from agenttest.testing.scenario import (
     ScenarioResult,
     ScenarioRunner,
 )
+from agenttest.testing.fixtures import (
+    Fixture,
+    FixtureCache,
+    FixtureManager,
+    FixtureSession,
+)
 from agenttest.testing.case import TestCase
 from agenttest.testing.runner import TestResult, TestRunner
 from agenttest.testing.suite import SuiteResult, TestSuite
@@ -62,4 +68,8 @@ __all__ = [
     "ScenarioStepResult",
     "ScenarioResult",
     "ScenarioRunner",
+    "Fixture",
+    "FixtureCache",
+    "FixtureManager",
+    "FixtureSession",
 ]

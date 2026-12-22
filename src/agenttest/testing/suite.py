@@ -6,6 +6,12 @@ from typing import Any
 
 from agenttest.core.agent import Agent
 from agenttest.testing.case import TestCase
+from agenttest.testing.fixtures import (
+    Fixture,
+    FixtureCache,
+    FixtureManager,
+    FixtureSession,
+)
 from agenttest.testing.runner import TestResult, TestRunner
 
 
@@ -25,39 +31,8 @@ class SuiteResult:
         return sum(result.passed for result in self.results)
 
     @property
-    def failed(self) -> int:
-        return self.total - self.passed
-
-    @property
-    def pass_rate(self) -> float:
-        if self.total == 0:
-            return 0.0
-        return (self.passed / self.total) * 100
-
-    @property
-    def successful_results(self) -> list[TestResult]:
-        return [result for result in self.results if result.passed]
-
-    @property
-    def failed_results(self) -> list[TestResult]:
-        return [result for result in self.results if not result.passed]
-
-    @property
-    def failure_rate(self) -> float:
-        if self.total == 0:
-            return 0.0
-        return (self.failed / self.total) * 100
-
-    def get_result(self, test_name: str) -> TestResult | None:
-        for result in self.results:
-            if result.test_name == test_name:
-                return result
-        return None
-
-    @property
     def skipped(self) -> int:
         return sum(result.skipped for result in self.results)
-
 
     @property
     def failed(self) -> int:
@@ -66,39 +41,40 @@ class SuiteResult:
             for result in self.results
         )
 
-
     @property
     def pass_rate(self) -> float:
         executed = self.total - self.skipped
-
         if executed == 0:
             return 0.0
-
         return (self.passed / executed) * 100
-
 
     @property
     def failure_rate(self) -> float:
         executed = self.total - self.skipped
-
         if executed == 0:
             return 0.0
-
         return (self.failed / executed) * 100
 
+    @property
+    def successful_results(self) -> list[TestResult]:
+        return [result for result in self.results if result.passed]
+
+    @property
+    def failed_results(self) -> list[TestResult]:
+        return [
+            result for result in self.results
+            if not result.passed and not result.skipped
+        ]
 
     @property
     def skipped_results(self) -> list[TestResult]:
         return [result for result in self.results if result.skipped]
 
-
-    @property
-    def failed_results(self) -> list[TestResult]:
-        return [
-            result
-            for result in self.results
-            if not result.passed and not result.skipped
-        ]
+    def get_result(self, test_name: str) -> TestResult | None:
+        for result in self.results:
+            if result.test_name == test_name:
+                return result
+        return None
 
 
 class TestSuite:
@@ -115,6 +91,7 @@ class TestSuite:
         setup: Callable[[], Any] | None = None,
         teardown: Callable[[], Any] | None = None,
         fixtures: dict[str, Any] | None = None,
+        fixture_session: FixtureSession | None = None,
     ):
         if not isinstance(name, str) or not name.strip():
             raise ValueError("Test suite name cannot be empty.")
@@ -126,7 +103,9 @@ class TestSuite:
             raise TypeError("cases must be a list of TestCase instances.")
 
         if not all(isinstance(case, TestCase) for case in cases):
-            raise TypeError("Every item in cases must be a TestCase instance.")
+            raise TypeError(
+                "Every item in cases must be a TestCase instance."
+            )
 
         case_names = [case.name for case in cases]
 
@@ -160,6 +139,11 @@ class TestSuite:
         if fixtures is not None and not isinstance(fixtures, dict):
             raise TypeError("fixtures must be a dictionary.")
 
+        if fixture_session is not None and not isinstance(
+            fixture_session, FixtureSession
+        ):
+            raise TypeError("fixture_session must be a FixtureSession.")
+
         self.name = name
         self.agent = agent
         self.cases = list(cases)
@@ -168,7 +152,30 @@ class TestSuite:
         self.teardown = teardown
         self.fixtures = dict(fixtures or {})
 
-        # Validate dependency graph, including circular dependencies.
+        # Separate dynamic fixtures from ordinary static fixture values.
+        self.dynamic_fixtures = {
+            key: value
+            for key, value in self.fixtures.items()
+            if isinstance(value, Fixture)
+        }
+
+        self.static_fixtures = {
+            key: value
+            for key, value in self.fixtures.items()
+            if not isinstance(value, Fixture)
+        }
+
+        self._owns_fixture_session = fixture_session is None
+
+        self.fixture_manager = (
+            FixtureManager(
+                self.dynamic_fixtures,
+                session=fixture_session,
+            )
+            if self.dynamic_fixtures
+            else None
+        )
+
         self._get_ordered_cases(self.cases)
 
     def _get_ordered_cases(
@@ -180,20 +187,13 @@ class TestSuite:
         case_by_name = {case.name: case for case in cases}
 
         original_order = {
-            case.name: index
-            for index, case in enumerate(cases)
+            case.name: index for index, case in enumerate(cases)
         }
 
-        # Number of dependencies each test case has.
-        indegree = {
-            case.name: 0
-            for case in cases
-        }
+        indegree = {case.name: 0 for case in cases}
 
-        # Maps each dependency to the cases that depend on it.
         dependents: dict[str, list[str]] = {
-            case.name: []
-            for case in cases
+            case.name: [] for case in cases
         }
 
         for case in cases:
@@ -208,7 +208,6 @@ class TestSuite:
                 indegree[case.name] += 1
                 dependents[dependency].append(case.name)
 
-        # Start with cases that have no dependencies.
         ready = [
             case.name
             for case in cases
@@ -227,10 +226,8 @@ class TestSuite:
                 if indegree[dependent] == 0:
                     ready.append(dependent)
 
-            # Preserve original order when multiple cases are ready.
             ready.sort(key=original_order.get)
 
-        # If some cases remain, a circular dependency exists.
         if len(ordered_cases) != len(cases):
             raise ValueError(
                 "Circular dependency detected between test cases."
@@ -238,12 +235,58 @@ class TestSuite:
 
         return ordered_cases
 
-    def _resolve_test_case(self, test_case: TestCase) -> TestCase:
-        """Resolve fixture placeholders in a test case's input."""
+    def _resolve_test_case(
+        self,
+        test_case: TestCase,
+        function_cache: FixtureCache | None = None,
+        *,
+        asynchronous: bool = False,
+    ) -> TestCase:
+        """Resolve fixture values and substitute input placeholders."""
+
+        resolved_fixtures = dict(self.static_fixtures)
+
+        if self.fixture_manager is not None:
+            if asynchronous:
+                raise RuntimeError(
+                    "Use _resolve_test_case_async for asynchronous resolution."
+                )
+
+            dynamic_values = self.fixture_manager.resolve_all(
+                function_cache
+            )
+            resolved_fixtures.update(dynamic_values)
 
         try:
-            resolved_input = test_case.input.format_map(self.fixtures)
+            resolved_input = test_case.input.format_map(resolved_fixtures)
+        except KeyError as error:
+            raise ValueError(
+                f"Missing fixture: {error.args[0]}"
+            ) from error
 
+        return test_case.model_copy(
+            update={"input": resolved_input}
+        )
+
+    async def _resolve_test_case_async(
+        self,
+        test_case: TestCase,
+        function_cache: FixtureCache,
+    ) -> TestCase:
+        """Resolve fixtures asynchronously and substitute placeholders."""
+
+        resolved_fixtures = dict(self.static_fixtures)
+
+        if self.fixture_manager is not None:
+            dynamic_values = (
+                await self.fixture_manager.resolve_all_async(
+                    function_cache
+                )
+            )
+            resolved_fixtures.update(dynamic_values)
+
+        try:
+            resolved_input = test_case.input.format_map(resolved_fixtures)
         except KeyError as error:
             raise ValueError(
                 f"Missing fixture: {error.args[0]}"
@@ -291,8 +334,7 @@ class TestSuite:
         requested_tags = set(tags)
 
         return [
-            case
-            for case in self.cases
+            case for case in self.cases
             if requested_tags.intersection(case.tags)
         ]
 
@@ -302,7 +344,7 @@ class TestSuite:
         stage: str,
         error: Exception,
     ) -> TestResult:
-        """Create a failed result when a test hook fails."""
+        """Create a failed result when a test hook or fixture fails."""
 
         return TestResult(
             test_name=test_case.name,
@@ -320,11 +362,12 @@ class TestSuite:
         self,
         result: TestResult,
         error: Exception,
+        stage: str = "Teardown",
     ) -> None:
-        """Mark a test as failed if its teardown hook fails."""
+        """Mark a test as failed if its cleanup fails."""
 
         teardown_error = (
-            f"Teardown failed: {type(error).__name__}: {error}"
+            f"{stage} failed: {type(error).__name__}: {error}"
         )
 
         result.passed = False
@@ -334,115 +377,135 @@ class TestSuite:
         else:
             result.execution_error = teardown_error
 
+    
     def _run_test_case_sync(
         self,
         test_case: TestCase,
     ) -> TestResult:
-        """Execute one test case with synchronous hooks."""
+        """Execute one test case and clean up its function fixtures."""
 
-        # Resolve fixtures before executing hooks.
-        # Missing fixtures should raise ValueError.
-        resolved_case = self._resolve_test_case(test_case)
-
+        function_cache = FixtureCache()
         result = None
         stage = "Setup"
 
         try:
-            if test_case.setup is not None:
-                self._run_sync_hook(test_case.setup, "test setup")
-
-            stage = "Execution"
-
-            result = self.runner.run(
-                self.agent,
-                resolved_case,
-            )
-
-        except Exception as error:
-            result = self._create_hook_failure_result(
+            # Resolve fixtures before entering the exception handler.
+            # Configuration errors should propagate to the caller.
+            resolved_case = self._resolve_test_case(
                 test_case,
-                stage,
-                error,
+                function_cache,
             )
+
+            try:
+                if test_case.setup is not None:
+                    self._run_sync_hook(test_case.setup, "test setup")
+
+                stage = "Execution"
+
+                result = self.runner.run(
+                    self.agent,
+                    resolved_case,
+                )
+
+            except Exception as error:
+                result = self._create_hook_failure_result(
+                    test_case,
+                    stage,
+                    error,
+                )
+
+            finally:
+                if test_case.teardown is not None:
+                    try:
+                        self._run_sync_hook(
+                            test_case.teardown,
+                            "test teardown",
+                        )
+                    except Exception as error:
+                        if result is None:
+                            result = self._create_hook_failure_result(
+                                test_case,
+                                "Teardown",
+                                error,
+                            )
+                        else:
+                            self._append_teardown_error(result, error)
 
         finally:
-            if test_case.teardown is not None:
-                try:
-                    self._run_sync_hook(
-                        test_case.teardown,
-                        "test teardown",
-                    )
-                except Exception as error:
-                    if result is None:
-                        result = self._create_hook_failure_result(
-                            test_case,
-                            "Execution",
-                            error,
-                        )
-                    else:
-                        self._append_teardown_error(result, error)
+            if self.fixture_manager is not None:
+                self.fixture_manager.close_function(function_cache)
 
         return result
 
+    
     async def _run_test_case_async(
         self,
         test_case: TestCase,
     ) -> TestResult:
-        """Execute one test case with synchronous or asynchronous hooks."""
+        """Execute one test case and clean up its function fixtures."""
 
-        # Resolve fixtures before executing hooks.
-        # Missing fixtures should raise ValueError.
-        resolved_case = self._resolve_test_case(test_case)
-
+        function_cache = FixtureCache()
         result = None
-        stage = "Setup"
 
         try:
-            if test_case.setup is not None:
-                setup_result = test_case.setup()
-
-                if inspect.isawaitable(setup_result):
-                    await setup_result
-
-            stage = "Execution"
-
-            result = await self.runner.run_async(
-                self.agent,
-                resolved_case,
-            )
-
-        except Exception as error:
-            result = self._create_hook_failure_result(
+            resolved_case = await self._resolve_test_case_async(
                 test_case,
-                stage,
-                error,
+                function_cache,
             )
+
+            stage = "Setup"
+
+            try:
+                if test_case.setup is not None:
+                    setup_result = test_case.setup()
+
+                    if inspect.isawaitable(setup_result):
+                        await setup_result
+
+                stage = "Execution"
+
+                result = await self.runner.run_async(
+                    self.agent,
+                    resolved_case,
+                )
+
+            except Exception as error:
+                result = self._create_hook_failure_result(
+                    test_case,
+                    stage,
+                    error,
+                )
+
+            finally:
+                if test_case.teardown is not None:
+                    try:
+                        teardown_result = test_case.teardown()
+
+                        if inspect.isawaitable(teardown_result):
+                            await teardown_result
+
+                    except Exception as error:
+                        if result is None:
+                            result = self._create_hook_failure_result(
+                                test_case,
+                                "Teardown",
+                                error,
+                            )
+                        else:
+                            self._append_teardown_error(result, error)
 
         finally:
-            if test_case.teardown is not None:
-                try:
-                    teardown_result = test_case.teardown()
-
-                    if inspect.isawaitable(teardown_result):
-                        await teardown_result
-
-                except Exception as error:
-                    if result is None:
-                        result = self._create_hook_failure_result(
-                            test_case,
-                            "Execution",
-                            error,
-                        )
-                    else:
-                        self._append_teardown_error(result, error)
+            if self.fixture_manager is not None:
+                await self.fixture_manager.aclose_function(function_cache)
 
         return result
 
+
     def _create_skipped_result(
-    self,
-    test_case: TestCase,
-    failed_dependencies: list[str],
-) -> TestResult:
+        self,
+        test_case: TestCase,
+        failed_dependencies: list[str],
+    ) -> TestResult:
         """Create a skipped result when a dependency has failed."""
 
         dependencies = ", ".join(failed_dependencies)
@@ -454,16 +517,67 @@ class TestSuite:
             passed=False,
             assertion_results=[],
             execution_error=(
-                f"Skipped because dependency test(s) failed or were skipped: "
-                f"{dependencies}"
+                "Skipped because dependency test(s) failed or were "
+                f"skipped: {dependencies}"
             ),
             trace_id=None,
             skipped=True,
         )
+
+    def _close_suite_fixtures_sync(self) -> None:
+        """Clean up suite and internally owned session fixtures."""
+
+        if self.fixture_manager is None:
+            return
+
+        errors = []
+
+        try:
+            self.fixture_manager.close_suite()
+        except Exception as error:
+            errors.append(error)
+
+        if self._owns_fixture_session:
+            try:
+                self.fixture_manager.session.close()
+            except Exception as error:
+                errors.append(error)
+
+        if errors:
+            raise ExceptionGroup(
+                "Suite fixture cleanup failed.",
+                errors,
+            )
+
+    async def _close_suite_fixtures_async(self) -> None:
+        """Asynchronously clean up suite and owned session fixtures."""
+
+        if self.fixture_manager is None:
+            return
+
+        errors = []
+
+        try:
+            await self.fixture_manager.aclose_suite()
+        except Exception as error:
+            errors.append(error)
+
+        if self._owns_fixture_session:
+            try:
+                await self.fixture_manager.session.aclose()
+            except Exception as error:
+                errors.append(error)
+
+        if errors:
+            raise ExceptionGroup(
+                "Suite fixture cleanup failed.",
+                errors,
+            )
+
     def run(
-    self,
-    tags: list[str] | None = None,
-) -> SuiteResult:
+        self,
+        tags: list[str] | None = None,
+    ) -> SuiteResult:
         """Execute selected test cases synchronously."""
 
         selected_cases = self._get_filtered_cases(tags)
@@ -477,7 +591,6 @@ class TestSuite:
                 self._run_sync_hook(self.setup, "setup")
 
             for test_case in ordered_cases:
-                # Check whether any dependency failed or was skipped.
                 failed_dependencies = [
                     dependency
                     for dependency in test_case.depends_on
@@ -500,8 +613,11 @@ class TestSuite:
                 results_by_name[test_case.name] = result
 
         finally:
-            if self.teardown is not None:
-                self._run_sync_hook(self.teardown, "teardown")
+            try:
+                if self.teardown is not None:
+                    self._run_sync_hook(self.teardown, "teardown")
+            finally:
+                self._close_suite_fixtures_sync()
 
         return SuiteResult(
             suite_name=self.name,
@@ -509,9 +625,9 @@ class TestSuite:
         )
 
     async def run_async(
-    self,
-    tags: list[str] | None = None,
-) -> SuiteResult:
+        self,
+        tags: list[str] | None = None,
+    ) -> SuiteResult:
         """Execute selected test cases asynchronously."""
 
         selected_cases = self._get_filtered_cases(tags)
@@ -528,7 +644,6 @@ class TestSuite:
                     await setup_result
 
             for test_case in ordered_cases:
-                # Check whether any dependency failed or was skipped.
                 failed_dependencies = [
                     dependency
                     for dependency in test_case.depends_on
@@ -551,11 +666,14 @@ class TestSuite:
                 results_by_name[test_case.name] = result
 
         finally:
-            if self.teardown is not None:
-                teardown_result = self.teardown()
+            try:
+                if self.teardown is not None:
+                    teardown_result = self.teardown()
 
-                if inspect.isawaitable(teardown_result):
-                    await teardown_result
+                    if inspect.isawaitable(teardown_result):
+                        await teardown_result
+            finally:
+                await self._close_suite_fixtures_async()
 
         return SuiteResult(
             suite_name=self.name,

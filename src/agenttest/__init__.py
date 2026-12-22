@@ -8,6 +8,13 @@ from agenttest.tracing.events import TraceEvent
 from agenttest.tracing.stats import TraceStats
 from agenttest.tracing.trace import Trace
 
+from agenttest.testing.fixtures import (
+    Fixture,
+    FixtureCache,
+    FixtureManager,
+    FixtureSession,
+)
+
 from agenttest.testing import (
     AllOfAssertion,
     AnyOfAssertion,
@@ -85,4 +92,8 @@ __all__ = [
     "ScenarioStepResult",
     "ScenarioResult",
     "ScenarioRunner",
+    "Fixture",
+    "FixtureCache",
+    "FixtureManager",
+    "FixtureSession",
 ]

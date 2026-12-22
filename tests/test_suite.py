@@ -1,4 +1,3 @@
-
 import pytest
 
 from agenttest import Agent
@@ -12,6 +11,8 @@ from agenttest import (
     LengthAssertion,
     CustomAssertion,
 )
+
+from agenttest.testing.fixtures import Fixture
 
 def test_suite_runs_multiple_test_cases():
     def agent_function(prompt: str) -> str:
@@ -1250,3 +1251,107 @@ def test_independent_chain_continues_after_dependency_failure():
     assert result.get_result("dependent").skipped is True
     assert result.get_result("independent").passed is True
     assert result.get_result("independent_child").passed is True
+
+def test_suite_recreates_function_scoped_fixtures():
+    calls = []
+
+    agent = Agent.from_callable(lambda prompt: prompt)
+
+    suite = TestSuite(
+        name="function_fixture_scope",
+        agent=agent,
+        cases=[
+            TestCase(name="test_one", input="{resource}"),
+            TestCase(name="test_two", input="{resource}"),
+        ],
+        fixtures={
+            "resource": Fixture(
+                provider=lambda: calls.append("created") or "value",
+                scope="function",
+            )
+        },
+    )
+
+    result = suite.run()
+
+    assert result.passed == 2
+    assert len(calls) == 2
+
+def test_suite_reuses_suite_scoped_fixtures():
+    calls = []
+
+    agent = Agent.from_callable(lambda prompt: prompt)
+
+    suite = TestSuite(
+        name="suite_fixture_scope",
+        agent=agent,
+        cases=[
+            TestCase(name="test_one", input="{resource}"),
+            TestCase(name="test_two", input="{resource}"),
+        ],
+        fixtures={
+            "resource": Fixture(
+                provider=lambda: calls.append("created") or "shared",
+                scope="suite",
+            )
+        },
+    )
+
+    result = suite.run()
+
+    assert result.passed == 2
+    assert len(calls) == 1
+
+def test_suite_cleans_up_suite_scoped_fixtures():
+    events = []
+
+    agent = Agent.from_callable(lambda prompt: prompt)
+
+    suite = TestSuite(
+        name="fixture_cleanup",
+        agent=agent,
+        cases=[
+            TestCase(name="test_one", input="{resource}"),
+        ],
+        fixtures={
+            "resource": Fixture(
+                provider=lambda: "database",
+                scope="suite",
+                teardown=lambda value: events.append(f"closed_{value}"),
+            )
+        },
+    )
+
+    suite.run()
+
+    assert events == ["closed_database"]
+
+@pytest.mark.asyncio
+async def test_suite_resolves_async_fixtures():
+    async def create_database():
+        return "async_database"
+
+    agent = Agent.from_callable(lambda prompt: prompt)
+
+    suite = TestSuite(
+        name="async_fixture_test",
+        agent=agent,
+        cases=[
+            TestCase(
+                name="test_database",
+                input="Connected to {database}",
+                expected_output="Connected to async_database",
+            )
+        ],
+        fixtures={
+            "database": Fixture(
+                provider=create_database,
+                scope="function",
+            )
+        },
+    )
+
+    result = await suite.run_async()
+
+    assert result.passed == 1
+    assert result.failed == 0
