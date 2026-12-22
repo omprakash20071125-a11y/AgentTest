@@ -93,3 +93,20 @@ class TraceCollector:
             success_rate=self.success_rate,
             average_duration=self.average_duration,
         )
+
+    
+    def to_dict(self) -> dict:
+        """Export all collected traces as a JSON-compatible dictionary."""
+        traces = self.get_all_traces()
+
+        return {
+            "total_traces": len(traces),
+            "traces": [trace.to_dict() for trace in traces],
+        }
+
+
+    def to_json(self, indent: int = 2) -> str:
+        """Export all collected traces as a JSON string."""
+        import json
+
+        return json.dumps(self.to_dict(), indent=indent)

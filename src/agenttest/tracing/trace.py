@@ -122,3 +122,13 @@ class Trace(BaseModel):
                 return event.data.get("error")
 
         return None
+
+
+    def to_dict(self) -> dict:
+        """Export the trace as a JSON-compatible dictionary."""
+        return self.model_dump(mode="json")
+
+
+    def to_json(self, indent: int = 2) -> str:
+        """Export the trace as a JSON string."""
+        return self.model_dump_json(indent=indent)

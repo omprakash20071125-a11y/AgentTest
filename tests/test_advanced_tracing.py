@@ -276,3 +276,120 @@ def test_recorder_tracks_llm_failure():
     assert len(events) == 2
     assert events[1].event_type == "llm.failed"
     assert events[1].error_type == "RuntimeError"
+
+
+import json
+
+from agenttest.tracing.trace import Trace
+from agenttest.tracing.events import (
+    ToolCallStartedEvent,
+    ToolCallCompletedEvent,
+    LLMCallCompletedEvent,
+)
+
+
+def test_trace_exports_as_dictionary():
+    trace = Trace(agent_name="research_agent")
+    trace.add_event(
+        ToolCallStartedEvent(
+            tool_name="search",
+            arguments={"query": "Python"},
+        )
+    )
+
+    data = trace.to_dict()
+
+    assert isinstance(data, dict)
+    assert data["agent_name"] == "research_agent"
+    assert data["events"][0]["event_type"] == "tool.started"
+    assert data["events"][0]["data"]["tool_name"] == "search"
+
+
+def test_trace_exports_as_json():
+    trace = Trace(agent_name="research_agent")
+    trace.add_event(
+        LLMCallCompletedEvent(
+            call_id="llm-1",
+            model="example-model",
+            duration=1.2,
+            prompt_tokens=100,
+            completion_tokens=50,
+            total_tokens=150,
+        )
+    )
+
+    exported = trace.to_json()
+    data = json.loads(exported)
+
+    assert data["agent_name"] == "research_agent"
+    assert data["events"][0]["event_type"] == "llm.completed"
+    assert data["events"][0]["data"]["total_tokens"] == 150
+
+
+def test_trace_json_preserves_multiple_events():
+    trace = Trace(agent_name="research_agent")
+
+    started = ToolCallStartedEvent(tool_name="search")
+    completed = ToolCallCompletedEvent(
+        call_id=started.call_id,
+        tool_name="search",
+        result={"items": 3},
+        duration=0.5,
+    )
+
+    trace.add_event(started)
+    trace.add_event(completed)
+
+    data = json.loads(trace.to_json())
+
+    assert len(data["events"]) == 2
+    assert data["events"][0]["event_type"] == "tool.started"
+    assert data["events"][1]["event_type"] == "tool.completed"
+
+
+import json
+
+from agenttest.tracing.collector import TraceCollector
+from agenttest.tracing.events import ToolCallStartedEvent
+
+
+def test_collector_exports_all_traces():
+    collector = TraceCollector()
+
+    first = collector.start_trace("agent_one")
+    first.add_event(
+        ToolCallStartedEvent(tool_name="search")
+    )
+
+    second = collector.start_trace("agent_two")
+    second.add_event(
+        ToolCallStartedEvent(tool_name="calculator")
+    )
+
+    data = collector.to_dict()
+
+    assert data["total_traces"] == 2
+    assert len(data["traces"]) == 2
+    assert data["traces"][0]["agent_name"] == "agent_one"
+    assert data["traces"][1]["agent_name"] == "agent_two"
+
+
+def test_collector_exports_json():
+    collector = TraceCollector()
+    collector.start_trace("research_agent")
+
+    data = json.loads(collector.to_json())
+
+    assert data["total_traces"] == 1
+    assert data["traces"][0]["agent_name"] == "research_agent"
+
+
+def test_empty_collector_exports_correctly():
+    collector = TraceCollector()
+
+    data = collector.to_dict()
+
+    assert data == {
+        "total_traces": 0,
+        "traces": [],
+    }
