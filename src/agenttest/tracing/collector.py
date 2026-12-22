@@ -1,6 +1,7 @@
 
-from agenttest.tracing.trace import Trace
 from agenttest.tracing.stats import TraceStats
+from agenttest.tracing.trace import Trace
+
 
 class TraceCollector:
     """Collects and manages agent execution traces."""

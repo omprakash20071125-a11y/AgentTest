@@ -1,7 +1,8 @@
-from typing import Any
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-from agenttest.testing.assertions import Assertion
 from dataclasses import dataclass, field
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
 from agenttest.core.agent import Agent
 from agenttest.core.executor import Executor
 from agenttest.testing.assertions import (

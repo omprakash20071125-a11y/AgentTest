@@ -1,10 +1,23 @@
-from agenttest.core.agent import Agent
-from agenttest.testing.case import TestCase
-from agenttest.testing.runner import TestRunner
 import pytest
-from agenttest.testing.assertions import RegexAssertion,JSONAssertion,PydanticModelAssertion,NumericAssertion,ApproximateAssertion,TypeAssertion,LengthAssertion,EmptyAssertion,NotEmptyAssertion,GreaterThanAssertion,LessThanAssertion,CustomAssertion
 from pydantic import BaseModel
 
+from agenttest.core.agent import Agent
+from agenttest.testing.assertions import (
+    ApproximateAssertion,
+    CustomAssertion,
+    EmptyAssertion,
+    GreaterThanAssertion,
+    JSONAssertion,
+    LengthAssertion,
+    LessThanAssertion,
+    NotEmptyAssertion,
+    NumericAssertion,
+    PydanticModelAssertion,
+    RegexAssertion,
+    TypeAssertion,
+)
+from agenttest.testing.case import TestCase
+from agenttest.testing.runner import TestRunner
 
 
 # testing pydantic model
@@ -110,11 +123,10 @@ async def test_test_runner_handles_async_agent_failure():
     assert result.trace_id is not None
 
 from agenttest.testing.assertions import (
-    EqualsAssertion,
     ContainsAssertion,
+    EqualsAssertion,
     NotContainsAssertion,
 )
-
 
 
 def test_equals_assertion():
@@ -806,9 +818,6 @@ def test_json_path_invalid_path():
 
 from agenttest.testing.assertions import (
     AllOfAssertion,
-    EqualsAssertion,
-    GreaterThanAssertion,
-    ContainsAssertion,
 )
 
 

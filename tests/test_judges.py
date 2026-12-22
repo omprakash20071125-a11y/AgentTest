@@ -1,11 +1,11 @@
 import pytest
 
 from agenttest.evaluation.judges import (
-    CorrectnessEvaluator,
-    RelevanceEvaluator,
-    CompletenessEvaluator,
     CoherenceEvaluator,
+    CompletenessEvaluator,
+    CorrectnessEvaluator,
     GroundednessEvaluator,
+    RelevanceEvaluator,
 )
 
 

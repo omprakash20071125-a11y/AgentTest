@@ -1,13 +1,13 @@
-import asyncio
 import inspect
 import time
 from dataclasses import dataclass
 from typing import Any
 
 from agenttest.core.agent import Agent
+from agenttest.core.config import AgentTestConfig
 from agenttest.tracing.collector import TraceCollector
 from agenttest.tracing.events import TraceEvent
-from agenttest.core.config import AgentTestConfig
+
 
 @dataclass
 class ExecutionResult:

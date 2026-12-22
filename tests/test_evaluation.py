@@ -1,12 +1,9 @@
-
 import pytest
 
 from agenttest.evaluation import (
     EvaluationResult,
-    KeywordCoverageEvaluator,
-)
-from agenttest.evaluation import (
     ExactMatchEvaluator,
+    KeywordCoverageEvaluator,
     LengthEvaluator,
     NumericEvaluator,
 )
@@ -215,27 +212,6 @@ def test_length_evaluator_rejects_invalid_unit():
 def test_length_evaluator_requires_constraint():
     with pytest.raises(ValueError):
         LengthEvaluator()
-
-def test_evaluation_result_accepts_negative_score():
-    result = EvaluationResult(
-        evaluator_name="semantic_similarity",
-        score=-1.0,
-        passed=False,
-        reason="Opposite vectors",
-    )
-
-    assert result.score == -1.0
-
-
-def test_evaluation_result_rejects_non_finite_score():
-    with pytest.raises(ValueError):
-        EvaluationResult(
-            evaluator_name="test",
-            score=float("nan"),
-            passed=False,
-            reason="Invalid score",
-        )
-
 
 def test_evaluation_result_accepts_negative_score():
     result = EvaluationResult(

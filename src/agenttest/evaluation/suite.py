@@ -1,8 +1,8 @@
-from dataclasses import dataclass, field
-from typing import Any
 import asyncio
 import inspect
-from agenttest.evaluation.base import Evaluator, EvaluationResult
+from dataclasses import dataclass, field
+
+from agenttest.evaluation.base import EvaluationResult, Evaluator
 
 
 @dataclass

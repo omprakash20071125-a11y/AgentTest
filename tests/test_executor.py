@@ -4,9 +4,9 @@ import asyncio
 import pytest
 
 from agenttest.core.agent import Agent
+from agenttest.core.config import AgentTestConfig
 from agenttest.core.executor import Executor
 from agenttest.tracing.collector import TraceCollector
-from agenttest.core.config import AgentTestConfig
 
 # -------------------------
 # Sample Agents

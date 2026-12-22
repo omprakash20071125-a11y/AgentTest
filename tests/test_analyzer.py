@@ -1,4 +1,5 @@
 import json
+
 import pytest
 
 from agenttest.analysis.report import AnalysisFinding, AnalysisReport
@@ -232,8 +233,8 @@ def test_analyzer_detects_high_failure_rate():
     assert finding.details["failure_rate"] == 80.0
 
 
-from agenttest.performance.runner import PerformanceResult
 from agenttest.performance.benchmark import BenchmarkResult
+from agenttest.performance.runner import PerformanceResult
 
 
 def test_analyzer_detects_performance_failure_rate():

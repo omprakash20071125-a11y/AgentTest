@@ -2,15 +2,15 @@
 from typing import Any
 from uuid import uuid4
 
-from agenttest.tracing.trace import Trace
 from agenttest.tracing.events import (
-    ToolCallStartedEvent,
-    ToolCallCompletedEvent,
-    ToolCallFailedEvent,
-    LLMCallStartedEvent,
     LLMCallCompletedEvent,
     LLMCallFailedEvent,
+    LLMCallStartedEvent,
+    ToolCallCompletedEvent,
+    ToolCallFailedEvent,
+    ToolCallStartedEvent,
 )
+from agenttest.tracing.trace import Trace
 
 
 class TraceRecorder:

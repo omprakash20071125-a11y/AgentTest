@@ -1,11 +1,11 @@
 from agenttest.tracing.events import (
-    TraceEvent,
-    ToolCallStartedEvent,
-    ToolCallCompletedEvent,
-    ToolCallFailedEvent,
-    LLMCallStartedEvent,
     LLMCallCompletedEvent,
     LLMCallFailedEvent,
+    LLMCallStartedEvent,
+    ToolCallCompletedEvent,
+    ToolCallFailedEvent,
+    ToolCallStartedEvent,
+    TraceEvent,
 )
 
 
@@ -184,7 +184,6 @@ def test_trace_groups_events_by_call_id():
 
 
 from agenttest.tracing.recorder import TraceRecorder
-from agenttest.tracing.trace import Trace
 
 
 def test_recorder_tracks_tool_success():
@@ -280,13 +279,6 @@ def test_recorder_tracks_llm_failure():
 
 import json
 
-from agenttest.tracing.trace import Trace
-from agenttest.tracing.events import (
-    ToolCallStartedEvent,
-    ToolCallCompletedEvent,
-    LLMCallCompletedEvent,
-)
-
 
 def test_trace_exports_as_dictionary():
     trace = Trace(agent_name="research_agent")
@@ -347,10 +339,8 @@ def test_trace_json_preserves_multiple_events():
     assert data["events"][1]["event_type"] == "tool.completed"
 
 
-import json
 
 from agenttest.tracing.collector import TraceCollector
-from agenttest.tracing.events import ToolCallStartedEvent
 
 
 def test_collector_exports_all_traces():

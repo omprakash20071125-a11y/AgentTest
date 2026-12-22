@@ -1,7 +1,7 @@
 import math
 from collections.abc import Callable
 
-from agenttest.evaluation.base import Evaluator, EvaluationResult
+from agenttest.evaluation.base import EvaluationResult, Evaluator
 
 
 class SemanticSimilarityEvaluator(Evaluator):

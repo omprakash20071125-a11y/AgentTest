@@ -1,8 +1,9 @@
 
+from collections.abc import Callable
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from collections.abc import Callable
+
 from agenttest.testing.assertions import (
     Assertion,
     EqualsAssertion,

@@ -1,11 +1,11 @@
 
 import pytest
 
-from agenttest.testing.conversation import (
-    ConversationTurn,
-    ConversationTestCase,
-)
 from agenttest.testing.assertions import ContainsAssertion
+from agenttest.testing.conversation import (
+    ConversationTestCase,
+    ConversationTurn,
+)
 
 
 def test_conversation_turn_creation():
@@ -49,12 +49,9 @@ def test_conversation_turns_default_to_empty_assertions():
 
     assert turn.assertions == []
 
-import pytest
 
 from agenttest.core.agent import Agent
 from agenttest.testing.conversation import (
-    ConversationTurn,
-    ConversationTestCase,
     ConversationRunner,
 )
 
@@ -160,47 +157,6 @@ def test_conversation_stops_after_execution_failure():
     assert result.passed_turns == 1
     assert result.failed_turns == 1
 
-import pytest
-
-from agenttest.core.agent import Agent
-from agenttest.testing.assertions import ContainsAssertion
-from agenttest.testing.conversation import (
-    ConversationTurn,
-    ConversationTestCase,
-    ConversationRunner,
-)
-
-
-def test_conversation_runner_preserves_history():
-    def agent_runner(prompt, history):
-        if prompt == "What is my name?":
-            return "Your name is Rahul."
-
-        return "Nice to meet you, Rahul!"
-
-    agent = Agent.from_callable(agent_runner)
-    conversation = ConversationTestCase(
-        name="memory_test",
-        turns=[
-            ConversationTurn(
-                input="My name is Rahul.",
-                expected_output="Nice to meet you, Rahul!",
-            ),
-            ConversationTurn(
-                input="What is my name?",
-                expected_output="Your name is Rahul.",
-            ),
-        ],
-    )
-
-    result = ConversationRunner().run(agent, conversation)
-
-    assert result.passed is True
-    assert result.total_turns == 2
-    assert result.passed_turns == 2
-    assert result.failed_turns == 0
-
-
 def test_conversation_runner_with_custom_assertion():
     def agent_runner(prompt, history):
         return "The answer is 42."
@@ -251,40 +207,6 @@ def test_conversation_runner_continues_after_assertion_failure():
     assert result.failed_turns == 1
     assert result.passed_turns == 1
     assert result.passed is False
-
-
-@pytest.mark.asyncio
-async def test_conversation_runner_async():
-    async def agent_runner(prompt, history):
-        if prompt == "What is my name?":
-            return "Your name is Rahul."
-
-        return "Nice to meet you, Rahul!"
-
-    agent = Agent.from_callable(agent_runner)
-
-    conversation = ConversationTestCase(
-        name="async_memory_test",
-        turns=[
-            ConversationTurn(
-                input="My name is Rahul.",
-                expected_output="Nice to meet you, Rahul!",
-            ),
-            ConversationTurn(
-                input="What is my name?",
-                expected_output="Your name is Rahul.",
-            ),
-        ],
-    )
-
-    result = await ConversationRunner().run_async(
-        agent,
-        conversation,
-    )
-
-    assert result.passed is True
-    assert result.total_turns == 2
-    assert result.passed_turns == 2
 
 def test_conversation_without_expected_output():
     def agent_runner(prompt, history):

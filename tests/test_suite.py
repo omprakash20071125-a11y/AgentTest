@@ -1,18 +1,15 @@
 import pytest
 
-from agenttest import Agent
-from agenttest.testing.case import TestCase
-from agenttest.testing.suite import TestSuite
 from agenttest import (
     Agent,
-    TestCase,
-    TestSuite,
-    TypeAssertion,
-    LengthAssertion,
     CustomAssertion,
+    LengthAssertion,
+    TypeAssertion,
 )
-
+from agenttest.testing.case import TestCase
 from agenttest.testing.fixtures import Fixture
+from agenttest.testing.suite import TestSuite
+
 
 def test_suite_runs_multiple_test_cases():
     def agent_function(prompt: str) -> str:

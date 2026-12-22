@@ -23,11 +23,11 @@ def test_public_api_imports():
 def test_testing_components_import_from_public_api():
     from agenttest import (
         AssertionResult,
+        SuiteResult,
         TestCase,
         TestResult,
         TestRunner,
         TestSuite,
-        SuiteResult,
     )
 
     assert TestCase is not None
@@ -39,21 +39,21 @@ def test_testing_components_import_from_public_api():
 
 def test_all_assertions_are_available_from_public_api():
     from agenttest import (
-        EqualsAssertion,
-        ContainsAssertion,
-        NotContainsAssertion,
-        RegexAssertion,
-        JSONAssertion,
-        PydanticModelAssertion,
-        NumericAssertion,
         ApproximateAssertion,
-        TypeAssertion,
-        LengthAssertion,
-        EmptyAssertion,
-        NotEmptyAssertion,
-        GreaterThanAssertion,
-        LessThanAssertion,
+        ContainsAssertion,
         CustomAssertion,
+        EmptyAssertion,
+        EqualsAssertion,
+        GreaterThanAssertion,
+        JSONAssertion,
+        LengthAssertion,
+        LessThanAssertion,
+        NotContainsAssertion,
+        NotEmptyAssertion,
+        NumericAssertion,
+        PydanticModelAssertion,
+        RegexAssertion,
+        TypeAssertion,
     )
 
     assert EqualsAssertion is not None
@@ -86,13 +86,13 @@ def test_composite_assertions_public_imports():
 
 def test_evaluation_classes_are_available_from_root():
     from agenttest import (
-        Evaluator,
+        CorrectnessEvaluator,
         EvaluationResult,
         EvaluationSuite,
         EvaluationSuiteResult,
-        SemanticSimilarityEvaluator,
+        Evaluator,
         LLMJudgeEvaluator,
-        CorrectnessEvaluator,
+        SemanticSimilarityEvaluator,
     )
 
     assert Evaluator is not None
@@ -118,9 +118,9 @@ def test_analysis_classes_are_available_from_root():
 
 def test_performance_classes_are_available_from_root():
     from agenttest import (
+        BenchmarkResult,
         PerformanceResult,
         PerformanceRunner,
-        BenchmarkResult,
     )
 
     assert PerformanceResult is not None

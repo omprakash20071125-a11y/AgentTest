@@ -1,6 +1,7 @@
-from agenttest.evaluation.base import Evaluator, EvaluationResult
 import math
 from numbers import Real
+
+from agenttest.evaluation.base import EvaluationResult, Evaluator
 
 
 class KeywordCoverageEvaluator(Evaluator):

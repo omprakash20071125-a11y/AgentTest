@@ -1,8 +1,8 @@
 
 import pytest
 
-from agenttest.evaluation import SemanticSimilarityEvaluator
-from agenttest.evaluation import EvaluationResult 
+from agenttest.evaluation import EvaluationResult, SemanticSimilarityEvaluator
+
 
 def fake_embedding(text):
     """Deterministic fake embedding for testing."""

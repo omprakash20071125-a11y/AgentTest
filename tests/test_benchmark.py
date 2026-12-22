@@ -1,8 +1,8 @@
 
 import pytest
 
-from agenttest.performance.runner import PerformanceResult
 from agenttest.performance.benchmark import BenchmarkResult
+from agenttest.performance.runner import PerformanceResult
 
 
 def test_benchmark_aggregates_multiple_results():

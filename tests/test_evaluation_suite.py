@@ -4,13 +4,11 @@ import asyncio
 import pytest
 
 from agenttest.evaluation import (
-    EvaluationResult,
     EvaluationSuite,
+    EvaluationSuiteResult,
     ExactMatchEvaluator,
     KeywordCoverageEvaluator,
     LengthEvaluator,
-    NumericEvaluator,
-    EvaluationSuiteResult,
 )
 from agenttest.evaluation.llm_judge import LLMJudgeEvaluator
 

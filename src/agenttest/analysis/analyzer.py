@@ -1,9 +1,10 @@
 import math
 
 from agenttest.analysis.report import AnalysisFinding, AnalysisReport
-from agenttest.tracing.collector import TraceCollector
-from agenttest.performance.runner import PerformanceResult
 from agenttest.performance.benchmark import BenchmarkResult
+from agenttest.performance.runner import PerformanceResult
+from agenttest.tracing.collector import TraceCollector
+
 
 class AgentAnalyzer:
     """Analyzes recorded agent traces and generates diagnostic findings."""

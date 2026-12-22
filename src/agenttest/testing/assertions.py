@@ -1,11 +1,12 @@
-from dataclasses import dataclass
-from pydantic import BaseModel, ValidationError
-from typing import Any
+import json
 import re
-import json 
-import math
-from decimal import Decimal
 from collections.abc import Callable
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any
+
+from pydantic import BaseModel, ValidationError
+
 
 @dataclass
 class AssertionResult:
@@ -295,9 +296,7 @@ class JSONPathAssertion(Assertion):
 
         for token in self.tokens:
             try:
-                if isinstance(token, str) and isinstance(current, dict):
-                    current = current[token]
-                elif isinstance(token, int) and isinstance(current, list):
+                if isinstance(token, str) and isinstance(current, dict) or isinstance(token, int) and isinstance(current, list):
                     current = current[token]
                 else:
                     raise KeyError(token)
