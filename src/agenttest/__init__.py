@@ -35,6 +35,13 @@ from agenttest.testing import (
     TestSuite,
     SuiteResult,
 )
+from agenttest.testing.scenario import (
+    ScenarioStep,
+    ScenarioTestCase,
+    ScenarioStepResult,
+    ScenarioResult,
+    ScenarioRunner,
+)
 
 __all__ = [
     "AllOfAssertion",
@@ -73,4 +80,9 @@ __all__ = [
     "RegexAssertion",
     "JSONAssertion",
     "PydanticModelAssertion",
+    "ScenarioStep",
+    "ScenarioTestCase",
+    "ScenarioStepResult",
+    "ScenarioResult",
+    "ScenarioRunner",
 ]

@@ -20,6 +20,13 @@ from agenttest.testing.assertions import (
         LessThanAssertion,
         CustomAssertion,
 )
+from agenttest.testing.scenario import (
+    ScenarioStep,
+    ScenarioTestCase,
+    ScenarioStepResult,
+    ScenarioResult,
+    ScenarioRunner,
+)
 from agenttest.testing.case import TestCase
 from agenttest.testing.runner import TestResult, TestRunner
 from agenttest.testing.suite import SuiteResult, TestSuite
@@ -50,4 +57,9 @@ __all__ = [
     "TestRunner",
     "SuiteResult",
     "TestSuite",
+    "ScenarioStep",
+    "ScenarioTestCase",
+    "ScenarioStepResult",
+    "ScenarioResult",
+    "ScenarioRunner",
 ]
