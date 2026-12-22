@@ -1,5 +1,7 @@
 from agenttest.evaluation.base import Evaluator, EvaluationResult
 
+from agenttest.evaluation.llm_judge import LLMJudgeEvaluator
+
 from agenttest.evaluation.deterministic import (
     ExactMatchEvaluator,
     KeywordCoverageEvaluator,
@@ -23,5 +25,6 @@ __all__ = [
     "NumericEvaluator",
     "EvaluationSuite",
     "EvaluationSuiteResult",
-    "SemanticSimilarityEvaluator"
+    "SemanticSimilarityEvaluator",
+    "LLMJudgeEvaluator",
 ]
