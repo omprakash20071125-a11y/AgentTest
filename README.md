@@ -151,7 +151,7 @@ python -m venv .venv
 **3. Install AgentTest**
 
 ```bash
-pip install -e .
+pip install agenttest-framework .
 ```
 
 For development (includes testing and linting tools):
