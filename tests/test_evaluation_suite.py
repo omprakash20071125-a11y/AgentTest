@@ -235,3 +235,94 @@ async def test_evaluation_suite_runs_sync_judges_async():
 
     assert result.total == 1
     assert result.overall_passed is True
+
+
+@pytest.mark.asyncio
+async def test_evaluation_suite_isolates_async_evaluator_failures():
+    async def working_judge(prompt):
+        return {
+            "score": 0.9,
+            "reason": "Good response.",
+        }
+
+    async def failing_judge(prompt):
+        raise RuntimeError("Judge API unavailable")
+
+    evaluators = [
+        LLMJudgeEvaluator(
+            judge=working_judge,
+            criterion="Evaluate correctness.",
+            evaluator_name="correctness",
+        ),
+        LLMJudgeEvaluator(
+            judge=failing_judge,
+            criterion="Evaluate relevance.",
+            evaluator_name="relevance",
+        ),
+    ]
+
+    suite = EvaluationSuite(
+        name="failure_isolation",
+        evaluators=evaluators,
+        pass_threshold=0.8,
+    )
+
+    result = await suite.aevaluate(
+        output="Database indexes improve query performance."
+    )
+
+    assert result.total == 2
+    assert result.passed == 1
+    assert result.failed == 1
+
+    failed_result = result.get_result("relevance")
+
+    assert failed_result is not None
+    assert failed_result.passed is False
+    assert failed_result.score == 0.0
+    assert failed_result.details["error_type"] == "RuntimeError"
+
+
+def test_evaluation_suite_isolates_sync_evaluator_failures():
+    def working_judge(prompt):
+        return {
+            "score": 0.9,
+            "reason": "Good response.",
+        }
+
+    def failing_judge(prompt):
+        raise RuntimeError("Judge API unavailable")
+
+    evaluators = [
+        LLMJudgeEvaluator(
+            judge=working_judge,
+            criterion="Evaluate correctness.",
+            evaluator_name="correctness",
+        ),
+        LLMJudgeEvaluator(
+            judge=failing_judge,
+            criterion="Evaluate relevance.",
+            evaluator_name="relevance",
+        ),
+    ]
+
+    suite = EvaluationSuite(
+        name="sync_failure_isolation",
+        evaluators=evaluators,
+        pass_threshold=0.8,
+    )
+
+    result = suite.evaluate(
+        output="Database indexes improve query performance."
+    )
+
+    assert result.total == 2
+    assert result.passed == 1
+    assert result.failed == 1
+
+    failed_result = result.get_result("relevance")
+
+    assert failed_result is not None
+    assert failed_result.passed is False
+    assert failed_result.score == 0.0
+    assert failed_result.details["error_type"] == "RuntimeError"

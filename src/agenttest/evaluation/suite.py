@@ -5,7 +5,6 @@ import inspect
 from agenttest.evaluation.base import Evaluator, EvaluationResult
 
 
-
 @dataclass
 class EvaluationSuiteResult:
     """Stores aggregated results from an evaluation suite."""
@@ -93,28 +92,46 @@ class EvaluationSuite:
         self.evaluators = list(evaluators)
         self.pass_threshold = float(pass_threshold)
 
+    
     def evaluate(
         self,
-        output: Any,
-        expected: Any = None,
-        context: Any = None,
-    ) -> EvaluationSuiteResult:
+        output,
+        expected=None,
+        context=None,
+    ):
+        """Evaluate output using all evaluators with failure isolation."""
+
         results = []
 
         for evaluator in self.evaluators:
-            result = evaluator.evaluate(
-                output=output,
-                expected=expected,
-                context=context,
+            evaluator_name = getattr(
+                evaluator,
+                "evaluator_name",
+                evaluator.__class__.__name__,
             )
 
-            if not isinstance(result, EvaluationResult):
-                raise TypeError(
-                    f"{type(evaluator).__name__} must return "
-                    "an EvaluationResult."
+            try:
+                result = evaluator.evaluate(
+                    output=output,
+                    expected=expected,
+                    context=context,
                 )
 
-            results.append(result)
+                results.append(result)
+
+            except Exception as exc:
+                results.append(
+                    EvaluationResult(
+                        evaluator_name=evaluator_name,
+                        score=0.0,
+                        passed=False,
+                        reason=f"Evaluator failed: {exc}",
+                        details={
+                            "error_type": type(exc).__name__,
+                            "error": str(exc),
+                        },
+                    )
+                )
 
         return EvaluationSuiteResult(
             suite_name=self.name,
@@ -123,38 +140,70 @@ class EvaluationSuite:
         )
 
 
+    
     async def aevaluate(
         self,
         output,
         expected=None,
         context=None,
     ):
-        """Evaluate output using all evaluators concurrently."""
+        """Evaluate output concurrently with failure isolation."""
 
         async def run_evaluator(evaluator):
-            if inspect.iscoroutinefunction(evaluator.evaluate):
-                return await evaluator.evaluate(
-                    output=output,
-                    expected=expected,
-                    context=context,
-                )
-
-            if hasattr(evaluator, "aevaluate"):
-                return await evaluator.aevaluate(
-                    output=output,
-                    expected=expected,
-                    context=context,
-                )
-
-            return await asyncio.to_thread(
-                evaluator.evaluate,
-                output=output,
-                expected=expected,
-                context=context,
+            evaluator_name = getattr(
+                evaluator,
+                "evaluator_name",
+                evaluator.__class__.__name__,
             )
 
+            try:
+                async_method = getattr(
+                    evaluator,
+                    "aevaluate",
+                    None,
+                )
+
+                if callable(async_method):
+                    result = await async_method(
+                        output=output,
+                        expected=expected,
+                        context=context,
+                    )
+
+                elif inspect.iscoroutinefunction(evaluator.evaluate):
+                    result = await evaluator.evaluate(
+                        output=output,
+                        expected=expected,
+                        context=context,
+                    )
+
+                else:
+                    result = await asyncio.to_thread(
+                        evaluator.evaluate,
+                        output=output,
+                        expected=expected,
+                        context=context,
+                    )
+
+                return result
+
+            except Exception as exc:
+                return EvaluationResult(
+                    evaluator_name=evaluator_name,
+                    score=0.0,
+                    passed=False,
+                    reason=f"Evaluator failed: {exc}",
+                    details={
+                        "error_type": type(exc).__name__,
+                        "error": str(exc),
+                    },
+                )
+
         results = await asyncio.gather(
-            *(run_evaluator(evaluator) for evaluator in self.evaluators)
+            *[
+                run_evaluator(evaluator)
+                for evaluator in self.evaluators
+            ]
         )
 
         return EvaluationSuiteResult(
