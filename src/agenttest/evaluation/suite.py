@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any
-
+import asyncio
+import inspect
 from agenttest.evaluation.base import Evaluator, EvaluationResult
 
 
@@ -114,6 +115,47 @@ class EvaluationSuite:
                 )
 
             results.append(result)
+
+        return EvaluationSuiteResult(
+            suite_name=self.name,
+            results=results,
+            pass_threshold=self.pass_threshold,
+        )
+
+
+    async def aevaluate(
+        self,
+        output,
+        expected=None,
+        context=None,
+    ):
+        """Evaluate output using all evaluators concurrently."""
+
+        async def run_evaluator(evaluator):
+            if inspect.iscoroutinefunction(evaluator.evaluate):
+                return await evaluator.evaluate(
+                    output=output,
+                    expected=expected,
+                    context=context,
+                )
+
+            if hasattr(evaluator, "aevaluate"):
+                return await evaluator.aevaluate(
+                    output=output,
+                    expected=expected,
+                    context=context,
+                )
+
+            return await asyncio.to_thread(
+                evaluator.evaluate,
+                output=output,
+                expected=expected,
+                context=context,
+            )
+
+        results = await asyncio.gather(
+            *(run_evaluator(evaluator) for evaluator in self.evaluators)
+        )
 
         return EvaluationSuiteResult(
             suite_name=self.name,

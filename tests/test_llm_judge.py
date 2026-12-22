@@ -104,3 +104,189 @@ def test_llm_judge_passes_expected_and_context_to_prompt():
     assert "database indexing" in captured["prompt"]
     assert "Database fundamentals" in captured["prompt"]
     assert "An index speeds up database queries" in captured["prompt"]
+
+
+import pytest
+
+from agenttest.evaluation.llm_judge import LLMJudgeEvaluator
+
+
+@pytest.mark.asyncio
+async def test_async_judge_evaluation():
+    async def judge(prompt):
+        return {
+            "score": 0.95,
+            "reason": "The response is correct.",
+        }
+
+    evaluator = LLMJudgeEvaluator(
+        judge=judge,
+        criterion="Evaluate correctness.",
+    )
+
+    result = await evaluator.aevaluate(
+        output="Indexes improve database searches."
+    )
+
+    assert result.passed is True
+    assert result.score == 0.95
+
+
+@pytest.mark.asyncio
+async def test_async_evaluation_supports_sync_judge():
+    def judge(prompt):
+        return {
+            "score": 0.9,
+            "reason": "Good response.",
+        }
+
+    evaluator = LLMJudgeEvaluator(
+        judge=judge,
+        criterion="Evaluate correctness.",
+    )
+
+    result = await evaluator.aevaluate(
+        output="A database index improves retrieval."
+    )
+
+    assert result.passed is True
+
+
+def test_sync_evaluation_rejects_async_judge():
+    async def judge(prompt):
+        return {
+            "score": 0.9,
+            "reason": "Good response.",
+        }
+
+    evaluator = LLMJudgeEvaluator(
+        judge=judge,
+        criterion="Evaluate correctness.",
+    )
+
+    with pytest.raises(TypeError, match="Use aevaluate"):
+        evaluator.evaluate("Some response")
+
+
+@pytest.mark.asyncio
+async def test_async_evaluation_rejects_invalid_score():
+    async def judge(prompt):
+        return {
+            "score": 1.5,
+            "reason": "Invalid score.",
+        }
+
+    evaluator = LLMJudgeEvaluator(
+        judge=judge,
+        criterion="Evaluate correctness.",
+    )
+
+    with pytest.raises(ValueError, match="score"):
+        await evaluator.aevaluate("Some response")
+
+
+@pytest.mark.asyncio
+async def test_async_evaluation_rejects_invalid_response():
+    async def judge(prompt):
+        return "invalid response"
+
+    evaluator = LLMJudgeEvaluator(
+        judge=judge,
+        criterion="Evaluate correctness.",
+    )
+
+    with pytest.raises(TypeError):
+        await evaluator.aevaluate("Some response")
+
+
+import pytest
+
+from agenttest.evaluation.llm_judge import LLMJudgeEvaluator
+
+
+@pytest.mark.asyncio
+async def test_async_judge_evaluation():
+    async def judge(prompt):
+        return {
+            "score": 0.95,
+            "reason": "The response is correct.",
+        }
+
+    evaluator = LLMJudgeEvaluator(
+        judge=judge,
+        criterion="Evaluate correctness.",
+    )
+
+    result = await evaluator.aevaluate(
+        output="Indexes improve database searches."
+    )
+
+    assert result.passed is True
+    assert result.score == 0.95
+
+
+@pytest.mark.asyncio
+async def test_async_evaluation_supports_sync_judge():
+    def judge(prompt):
+        return {
+            "score": 0.9,
+            "reason": "Good response.",
+        }
+
+    evaluator = LLMJudgeEvaluator(
+        judge=judge,
+        criterion="Evaluate correctness.",
+    )
+
+    result = await evaluator.aevaluate(
+        output="A database index improves retrieval."
+    )
+
+    assert result.passed is True
+
+
+def test_sync_evaluation_rejects_async_judge():
+    async def judge(prompt):
+        return {
+            "score": 0.9,
+            "reason": "Good response.",
+        }
+
+    evaluator = LLMJudgeEvaluator(
+        judge=judge,
+        criterion="Evaluate correctness.",
+    )
+
+    with pytest.raises(TypeError, match="Use aevaluate"):
+        evaluator.evaluate("Some response")
+
+
+@pytest.mark.asyncio
+async def test_async_evaluation_rejects_invalid_score():
+    async def judge(prompt):
+        return {
+            "score": 1.5,
+            "reason": "Invalid score.",
+        }
+
+    evaluator = LLMJudgeEvaluator(
+        judge=judge,
+        criterion="Evaluate correctness.",
+    )
+
+    with pytest.raises(ValueError, match="score"):
+        await evaluator.aevaluate("Some response")
+
+
+@pytest.mark.asyncio
+async def test_async_evaluation_rejects_invalid_response():
+    async def judge(prompt):
+        return "invalid response"
+
+    evaluator = LLMJudgeEvaluator(
+        judge=judge,
+        criterion="Evaluate correctness.",
+    )
+
+    with pytest.raises(TypeError):
+        await evaluator.aevaluate("Some response")

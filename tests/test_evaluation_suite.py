@@ -1,4 +1,6 @@
 
+import asyncio
+
 import pytest
 
 from agenttest.evaluation import (
@@ -8,7 +10,9 @@ from agenttest.evaluation import (
     KeywordCoverageEvaluator,
     LengthEvaluator,
     NumericEvaluator,
+    EvaluationSuiteResult,
 )
+from agenttest.evaluation.llm_judge import LLMJudgeEvaluator
 
 
 def test_evaluation_suite_runs_all_evaluators():
@@ -107,8 +111,6 @@ def test_evaluation_suite_rejects_empty_name():
 
 
 def test_evaluation_suite_result_empty_statistics():
-    from agenttest.evaluation import EvaluationSuiteResult
-
     result = EvaluationSuiteResult(suite_name="empty")
 
     assert result.total == 0
@@ -163,11 +165,73 @@ def test_evaluation_suite_overall_passes_at_exact_threshold():
 
 
 def test_empty_evaluation_suite_result_does_not_pass():
-    from agenttest.evaluation import EvaluationSuiteResult
-
     result = EvaluationSuiteResult(
         suite_name="empty",
         pass_threshold=0.0,
     )
 
     assert result.overall_passed is False
+
+
+@pytest.mark.asyncio
+async def test_evaluation_suite_runs_async_judges():
+    async def judge(prompt):
+        await asyncio.sleep(0.01)
+        return {
+            "score": 0.9,
+            "reason": "Good response.",
+        }
+
+    evaluators = [
+        LLMJudgeEvaluator(
+            judge=judge,
+            criterion="Evaluate correctness.",
+            evaluator_name="correctness",
+        ),
+        LLMJudgeEvaluator(
+            judge=judge,
+            criterion="Evaluate relevance.",
+            evaluator_name="relevance",
+        ),
+    ]
+
+    suite = EvaluationSuite(
+        name="async_evaluation",
+        evaluators=evaluators,
+        pass_threshold=0.8,
+    )
+
+    result = await suite.aevaluate(
+        output="Database indexes improve query performance."
+    )
+
+    assert result.total == 2
+    assert result.average_score == 0.9
+    assert result.overall_passed is True
+
+
+@pytest.mark.asyncio
+async def test_evaluation_suite_runs_sync_judges_async():
+    def judge(prompt):
+        return {
+            "score": 0.85,
+            "reason": "Good response.",
+        }
+
+    evaluator = LLMJudgeEvaluator(
+        judge=judge,
+        criterion="Evaluate correctness.",
+    )
+
+    suite = EvaluationSuite(
+        name="mixed_evaluation",
+        evaluators=[evaluator],
+        pass_threshold=0.8,
+    )
+
+    result = await suite.aevaluate(
+        output="Indexes improve retrieval."
+    )
+
+    assert result.total == 1
+    assert result.overall_passed is True
