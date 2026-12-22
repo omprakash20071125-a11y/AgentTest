@@ -64,6 +64,13 @@ from agenttest.testing import (
     TestSuite,
     TypeAssertion,
 )
+from agenttest.testing.conversation import (
+    ConversationResult,
+    ConversationRunner,
+    ConversationTestCase,
+    ConversationTurn,
+    ConversationTurnResult,
+)
 from agenttest.tracing.collector import TraceCollector
 from agenttest.tracing.events import TraceEvent
 from agenttest.tracing.stats import TraceStats
@@ -87,6 +94,11 @@ __all__ = [
     "CoherenceEvaluator",
     "CompletenessEvaluator",
     "ContainsAssertion",
+    "ConversationResult",
+    "ConversationRunner",
+    "ConversationTestCase",
+    "ConversationTurn",
+    "ConversationTurnResult",
     "CorrectnessEvaluator",
     "CustomAssertion",
     "EmptyAssertion",

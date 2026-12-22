@@ -10,6 +10,9 @@ description = "Python framework for AI agent testing, evaluation, tracing, perfo
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
+authors = [
+    { name = "Om Prakash Gupta" }
+]
 keywords = [
     "ai",
     "agents",
@@ -19,10 +22,6 @@ keywords = [
     "evaluation",
     "observability",
     "benchmarking",
-]
-
-authors = [
-    { name = "Om Prakash Gupta" }
 ]
 
 classifiers = [
