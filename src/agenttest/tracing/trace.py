@@ -23,6 +23,61 @@ class Trace(BaseModel):
     def add_event(self, event: TraceEvent) -> None:
         self.events.append(event)
 
+    def get_events(
+        self,
+        event_type: str | None = None,
+    ) -> list[TraceEvent]:
+        """Return all events, optionally filtered by event type."""
+        if event_type is None:
+            return list(self.events)
+
+        return [
+            event
+            for event in self.events
+            if event.event_type == event_type
+        ]
+
+
+    def get_call_events(self, call_id: str) -> list[TraceEvent]:
+        """Return all events associated with a particular call."""
+        return [
+            event
+            for event in self.events
+            if event.data.get("call_id") == call_id
+        ]
+
+
+    @property
+    def tool_events(self) -> list[TraceEvent]:
+        """Return all tool-related events."""
+        return [
+            event
+            for event in self.events
+            if event.event_type.startswith("tool.")
+        ]
+
+
+    @property
+    def llm_events(self) -> list[TraceEvent]:
+        """Return all LLM-related events."""
+        return [
+            event
+            for event in self.events
+            if event.event_type.startswith("llm.")
+        ]
+
+
+    @property
+    def tool_call_count(self) -> int:
+        """Return the number of tool calls started."""
+        return len(self.get_events("tool.started"))
+
+
+    @property
+    def llm_call_count(self) -> int:
+        """Return the number of LLM calls started."""
+        return len(self.get_events("llm.started"))
+
     @property
     def event_count(self) -> int:
         return len(self.events)
