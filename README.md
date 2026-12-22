@@ -1,8 +1,9 @@
-<div align="center">
-
-<img src="assets/logo.svg" alt="AgentTest logo" width="128" height="128">
-
-# AgentTest
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/agenttest-logo-dark.svg">
+    <img alt="AgentTest" src="assets/agenttest-logo-light.svg" width="520">
+  </picture>
+</p>
 
 ### A Python testing, evaluation, and observability framework for AI agents
 
