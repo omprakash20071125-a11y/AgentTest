@@ -1,4 +1,3 @@
-
 from agenttest.core.agent import Agent
 from agenttest.core.config import AgentTestConfig
 from agenttest.core.executor import ExecutionResult, Executor
@@ -7,19 +6,6 @@ from agenttest.tracing.collector import TraceCollector
 from agenttest.tracing.events import TraceEvent
 from agenttest.tracing.stats import TraceStats
 from agenttest.tracing.trace import Trace
-
-from agenttest.performance import (
-    PerformanceResult,
-    PerformanceRunner,
-    BenchmarkResult,
-)
-
-from agenttest.testing.fixtures import (
-    Fixture,
-    FixtureCache,
-    FixtureManager,
-    FixtureSession,
-)
 
 from agenttest.testing import (
     AllOfAssertion,
@@ -47,27 +33,61 @@ from agenttest.testing import (
     TestRunner,
     TestSuite,
     SuiteResult,
-)
-from agenttest.testing.scenario import (
     ScenarioStep,
     ScenarioTestCase,
     ScenarioStepResult,
     ScenarioResult,
     ScenarioRunner,
+    Fixture,
+    FixtureCache,
+    FixtureManager,
+    FixtureSession,
+)
+
+from agenttest.evaluation import (
+    Evaluator,
+    EvaluationResult,
+    ExactMatchEvaluator,
+    KeywordCoverageEvaluator,
+    LengthEvaluator,
+    NumericEvaluator,
+    EvaluationSuite,
+    EvaluationSuiteResult,
+    SemanticSimilarityEvaluator,
+    LLMJudgeEvaluator,
+    CorrectnessEvaluator,
+    RelevanceEvaluator,
+    CompletenessEvaluator,
+    CoherenceEvaluator,
+    GroundednessEvaluator,
+)
+
+from agenttest.performance import (
+    PerformanceResult,
+    PerformanceRunner,
+    BenchmarkResult,
+)
+
+from agenttest.analysis import (
+    AgentAnalyzer,
+    AnalysisFinding,
+    AnalysisReport,
 )
 
 __all__ = [
-    "AllOfAssertion",
-    "AnyOfAssertion",
-    "NotAssertion",
+    # Core
     "Agent",
     "AgentTestConfig",
     "ExecutionResult",
     "Executor",
-    "TraceCollector",
-    "TraceEvent",
-    "TraceStats",
+
+    # Tracing
     "Trace",
+    "TraceEvent",
+    "TraceCollector",
+    "TraceStats",
+
+    # Assertions
     "Assertion",
     "AssertionResult",
     "EqualsAssertion",
@@ -84,25 +104,55 @@ __all__ = [
     "NotEmptyAssertion",
     "GreaterThanAssertion",
     "LessThanAssertion",
-     "CustomAssertion",
+    "CustomAssertion",
+    "AllOfAssertion",
+    "AnyOfAssertion",
+    "NotAssertion",
+
+    # Testing
     "TestCase",
     "TestResult",
     "TestRunner",
-    "SuiteResult",
     "TestSuite",
-    "RegexAssertion",
-    "JSONAssertion",
-    "PydanticModelAssertion",
+    "SuiteResult",
+
+    # Scenario testing
     "ScenarioStep",
     "ScenarioTestCase",
     "ScenarioStepResult",
     "ScenarioResult",
     "ScenarioRunner",
+
+    # Fixtures
     "Fixture",
     "FixtureCache",
     "FixtureManager",
     "FixtureSession",
+
+    # Evaluation
+    "Evaluator",
+    "EvaluationResult",
+    "ExactMatchEvaluator",
+    "KeywordCoverageEvaluator",
+    "LengthEvaluator",
+    "NumericEvaluator",
+    "EvaluationSuite",
+    "EvaluationSuiteResult",
+    "SemanticSimilarityEvaluator",
+    "LLMJudgeEvaluator",
+    "CorrectnessEvaluator",
+    "RelevanceEvaluator",
+    "CompletenessEvaluator",
+    "CoherenceEvaluator",
+    "GroundednessEvaluator",
+
+    # Performance
     "PerformanceResult",
     "PerformanceRunner",
     "BenchmarkResult",
+
+    # Analysis
+    "AgentAnalyzer",
+    "AnalysisFinding",
+    "AnalysisReport",
 ]
